@@ -1,151 +1,295 @@
 # LAB-08 — RouterOS Management and Backup
 
-**Status:** Planned — guide ready, not yet performed
-**Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox
-**Skills:** users and groups, service hardening, clock and NTP, packages and upgrades, backup vs export, scheduled backup, restore test
+**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), WinBox 4
+**Skills:** users and groups, management services, clock and NTP, packages, scripts and scheduler, backup vs export, reset and restore
 
-## Goal
+## In plain words
 
-Run the three routers from LAB-06 the way a small office would: personal accounts instead of `admin`, management limited to one network, the same time on every router, and backups that have been **restored at least once**. This lab replaces the cancelled backup/restore lab.
+A router that works is not yet a router that is well managed. This lab adds the daily housekeeping of a small office: a read-only account for monitoring staff, the same correct time on every router, an automatic daily backup, and a proof that a backup can bring a router back after it has been wiped.
 
-## Topology change
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Created a read-only user group and user `noc` | `noc` can look but is refused when it tries to change things |
+| 2 | Checked which management services are open | Only WinBox and SSH, only from the management network |
+| 3 | Set the time zone and NTP on all three routers | HQ and BRANCH take their time from the ISP router |
+| 4 | Recorded the RouterOS version and hardware | 7.21.5 long-term, x86_64, 256 MiB RAM |
+| 5 | Wrote a backup script and scheduled it daily | Backup files created; next run planned for 02:00 |
+| 6 | Wiped HQ and rebuilt it from a text export | The import stopped halfway: an important lesson |
+| 7 | Tested restoring from a binary backup | A test change disappeared after the restore |
+| 8 | Rebuilt HQ from the automatic backup | Full configuration and users back |
 
-No new links. Add one fresh CHR node, **HQ-RESTORE**, connected only to the management network (`ether1`) for the restore test.
+## Theory
+
+### Users, groups and policies
+
+Every login on a RouterOS router belongs to a **group**. The group holds the **policies**, the list of things its members may do. The principle is **least privilege**: give each person only the rights their job needs.
+
+| Policy used in this lab | Allows |
+|---|---|
+| `read` | Viewing the configuration |
+| `winbox` | Logging in with WinBox |
+| `ssh` | Logging in with SSH |
+| `test` | Running test tools such as ping and traceroute |
+| `write` (not given to `noc`) | Changing the configuration |
+
+The built-in `admin` account stays in this lab on purpose: it is a training network that others rebuild on their own computers.
+
+### Management services
+
+A **service** is a program on the router that waits for logins on a network **port** (WinBox on 8291, SSH on 22, Telnet on 23, web on 80). Each open service is a door. In LAB-06 all unused services were switched off and WinBox and SSH were limited to the management network `192.168.56.0/24`. This lab only checks that this is still true.
+
+### Clock, time zone and NTP
+
+Logs and schedules are only useful when every router shows the same, correct time. Otherwise "the link failed at 10:00 on HQ" cannot be matched with what BRANCH logged.
+
+- **Time zone**: the router stores time in UTC and shows it in the chosen zone. Here `Asia/Makassar` (UTC+08:00).
+- **NTP** (Network Time Protocol): a **client** asks a **server** for the time and keeps adjusting its clock.
+- **Stratum**: the distance from an accurate clock. A server that trusts its own clock announces a stratum (5 here); its clients are one step further away (6).
+- **Use Local Clock**: tells an NTP server with no upstream source to serve its own clock. Without it, the server does not answer as a trusted source and clients stay in `waiting`.
+
+### Packages and versions
+
+RouterOS is installed as a **package**. Its version and the hardware architecture must match any upgrade file. MikroTik publishes several release channels; **long-term** (7.21.5 here) favours stability, **stable** (7.25.2 was offered) gets features sooner. The lab has no real Internet upstream, so the router was not upgraded.
+
+### Scripts and scheduler
+
+A **script** is a saved list of commands. The **scheduler** runs a script at a set time and repeats it after an **interval**. An interval of `00:00:00` means "run once", so a daily job needs `1d 00:00:00`.
+
+### Backup vs export
+
+| | `.backup` (binary backup) | `.rsc` (text export) |
+|---|---|---|
+| Readable by people | No | Yes |
+| Contains users and passwords | Yes | No |
+| Restore method | **Files → Restore**; the router reboots into that state | Run the commands again, for example with **Run After Reset** |
+| Best for | Getting the same router back exactly | Reading, comparing and rebuilding configurations |
+| Safe to publish | No | Yes, after review |
+
+### Reset Configuration
+
+**System → Reset Configuration** erases the configuration. The options used here:
+
+| Option | Meaning |
+|---|---|
+| No Default Configuration | Start completely empty, without MikroTik's factory settings |
+| Do Not Backup | Do not save an automatic backup before erasing |
+| Keep users (left unticked) | Users are erased too |
+| Run After Reset | A `.rsc` file to run once the router has started empty |
+
+A `.rsc` file runs line by line and **stops at the first error**. Every line after it is skipped, so the Log must always be checked after an import.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **CLI / Terminal** | Configuring the router by typing commands. |
+| **IP address** | The address of a device in a network, for example `192.168.10.1`. |
+| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
+| **LAN / WAN** | LAN is the office network behind the router; WAN is the link towards the provider. |
+| **DHCP client** | Lets an interface get its IP address automatically (HQ's WAN `ether3`). |
+| **Bridge (`bridge-lan`)** | A software switch that joins several router ports into one LAN (built in LAB-07). |
+| **Firewall rule** | An allow or drop decision for matching traffic. |
+| **Log** | The router's diary of events and errors. |
+| **Reboot** | Restarting the router. |
+| **KiB / MiB** | Units of size: 1 KiB = 1,024 bytes, 1 MiB = 1,024 KiB. |
+
+## Topology
+
+No new devices or cables. The lab runs on the LAB-07 network: ISP, HQ with its bridged LAN (PC1 and PC3), and BRANCH with PC2. All management is done over each router's `ether1`.
+
+![Lab topology: ISP, HQ with PC1 and PC3, BRANCH with PC2](<Topology.png>)
 
 ## Steps
 
-### 1. Users and groups
+The configuration was done in WinBox. Each step lists the WinBox path, the equivalent CLI, and a screenshot of the result.
 
-Do this on HQ, BRANCH, and ISP.
+### 1. Read-only user `noc` (HQ)
+
+WinBox: **System → Users → Groups → New**, then **Users → New**.
 
 ```routeros
-/user group add name=noc policy=read,winbox,ssh,ping,test comment="Read-only NOC"
-/user add name=<NEW_ADMIN> group=full password=<STRONG_PASSWORD>
+/user group add name=noc policy=read,winbox,ssh,test
 /user add name=noc group=noc password=<NOC_PASSWORD>
 ```
 
-Log out, log in as `<NEW_ADMIN>`, then turn off the default account:
+| Group `noc` | User `noc` |
+|---|---|
+| ![Group noc with read, winbox, ssh and test](<HQ - User Group noc.png>) | ![New user noc in group noc](<HQ - New User noc.png>) |
 
-```routeros
-/user disable admin
-/user print
-```
+Logged in as `noc`, opening a terminal is refused with `not enough permissions`.
 
-Expected: `admin` shows flag `X`. Log in as `noc` and try `/system identity set name=test`. Expected: `not enough permissions`.
+![WinBox logged in as noc showing Terminal: not enough permissions](<HQ - noc Not Enough Permissions.png>)
 
-### 2. Service hardening
+### 2. Management services (HQ)
 
-Service hardening was applied to all routers in [LAB-06, management hardening](../LAB-06%20Routing%20Fundamental/#6-management-hardening-all-three-routers). Check that it is still in place:
+WinBox: **IP → Services**. Only `ssh` and `winbox` are enabled, both limited to `192.168.56.0/24`. Entries flagged `D` are services in use by other features (DNS resolver, DHCP), and `Dc` lines are the open WinBox sessions.
 
 ```routeros
 /ip service print
-/ip neighbor discovery-settings print
 ```
 
-Expected: only `winbox` and `ssh` enabled, both with `address=192.168.56.0/24`.
+![IP services with only winbox and ssh enabled from 192.168.56.0/24](<HQ - IP Services.png>)
 
-### 3. Clock and NTP
+### 3. Clock and NTP (ISP, HQ, BRANCH)
 
-The lab has no Internet, so the ISP becomes the time source.
+WinBox: **System → Clock** on all three routers, **System → NTP Server** on the ISP, **System → NTP Client** on HQ and BRANCH.
 
 ```routeros
 # All routers
-/system clock set time-zone-name=Asia/Jakarta
-
-# ISP: set the time by hand once, then serve it
-/system clock set date=<YYYY-MM-DD> time=<HH:MM:SS>
-/system ntp server set enabled=yes
-
+/system clock set time-zone-autodetect=no time-zone-name=Asia/Makassar
+# ISP
+/system ntp server set enabled=yes use-local-clock=yes
 # HQ and BRANCH
 /system ntp client set enabled=yes servers=192.168.100.1
-/system ntp client print
 ```
 
-Expected: HQ and BRANCH client status `synchronized` and the same time as ISP. If HQ shows no sync, check the HQ `input` chain: NTP replies come back as `established` and should pass.
+| HQ clock | BRANCH clock | ISP clock |
+|---|---|---|
+| ![HQ clock in Asia/Makassar, GMT +08:00](<HQ - Clock.png>) | ![BRANCH clock in Asia/Makassar](<BRANCH - Clock.png>) | ![ISP clock in Asia/Makassar](<ISP - Clock.png>) |
 
-### 4. Packages and upgrade
+![ISP NTP server enabled with Use Local Clock, stratum 5](<ISP - NTP Server.png>)
+
+| HQ NTP client | BRANCH NTP client |
+|---|---|
+| ![HQ NTP client synchronized to 192.168.100.1, stratum 6](<HQ - NTP Client.png>) | ![BRANCH NTP client synchronized to 192.168.100.1, stratum 6](<BRANCH - NTP Client.png>) |
+
+### 4. Packages and resources (HQ)
+
+WinBox: **System → Packages** and **System → Resources**.
 
 ```routeros
 /system package print
 /system resource print
 ```
 
-Record the RouterOS version and architecture. CHR in this lab has no Internet, so `check-for-updates` cannot work. Offline upgrade:
+| Packages | Resources |
+|---|---|
+| ![Package routeros 7.21.5](<HQ - Packages.png>) | ![Resources: x86_64, 256 MiB RAM, 89.2 MiB disk, 7.21.5 long-term](<HQ - Resources.png>) |
 
-1. Download the matching `routeros-<VERSION>-x86_64.npk` from mikrotik.com on the host.
-2. Drag it into **WinBox → Files** on one router.
-3. `/system reboot`, then `/system package print` to confirm the new version.
+### 5. Backup script and daily schedule (HQ)
 
-Take a `.backup` before you upgrade.
-
-### 5. Backup vs export
-
-| | `.backup` | `.rsc` export |
-|---|---|---|
-| Readable | No | Yes |
-| Restores users and passwords | Yes | No (passwords are not exported) |
-| Restore target | Same router or same model | Any router with matching interface names |
-| Safe to publish | No | Yes, after review |
-
-### 6. Scheduled backup
+WinBox: **System → Scripts → New**, **Run Script**, then **System → Scheduler → New**.
 
 ```routeros
-/system scheduler add name=daily-backup interval=1d start-time=02:00:00 \
-    on-event="/system backup save name=auto-backup; /export file=auto-export"
-/system scheduler print
+/system script add name=backup-script \
+    source="/system backup save name=auto-backup\n/export file=auto-export"
+/system script run backup-script
+/system scheduler add name=daily-backup start-time=02:00:00 interval=1d on-event=backup-script
 ```
 
-To test now, run the same two commands by hand, then `/file print`. Expected: `auto-backup.backup` and `auto-export.rsc`.
+| Script | Run Script |
+|---|---|
+| ![backup-script with two commands](<HQ - Backup Script.png>) | ![Script run count 1, Action Run Script ok](<HQ - Run Script.png>) |
 
-### 7. Restore test on a fresh router
+The run left both files:
 
-1. Copy [LAB-06-HQ.rsc](../LAB-06%20Routing%20Fundamental/LAB-06-HQ.rsc) to **HQ-RESTORE** through WinBox → Files.
-2. Import it:
+![Files list with auto-backup.backup and auto-export.rsc](<HQ - Files Auto Backup.png>)
+
+![Scheduler daily-backup, interval 1d, next run 2026-12-01 02:00](<HQ - Scheduler.png>)
+
+### 6. Wipe HQ and rebuild it from the text export
+
+WinBox: **System → Reset Configuration** with **No Default Configuration**, **Do Not Backup**, and **Run After Reset** `LAB-07.rsc`.
 
 ```routeros
-/import file-name=LAB-06-HQ.rsc verbose=yes
+/system reset-configuration no-defaults=yes skip-backup=yes run-after-reset=LAB-07.rsc
 ```
 
-3. Export the result and compare it with the original file (WinMerge or `fc` on Windows).
+![Reset Configuration with Run After Reset LAB-07.rsc](<HQ - Reset Configuration.png>)
 
-Expected: identical sections, except the `system id` line. Note any line that fails to import and why (for example, a missing interface).
+After the reboot the Log shows the import adding the pool, DHCP server, bridge and address, then `error while running run-after-reset script: failure: dhcp-client ...`. The script stopped there, so the WAN client, DNS, firewall, NAT and the route to BRANCH were never created.
 
-### 8. `.backup` restore on the same router
+![Log with the run-after-reset error at the DHCP client line](<HQ - Log Import Error.png>)
+
+### 7. Restore from a binary backup
+
+A backup is taken, a test change is made, and the backup is restored.
+
+WinBox: **Files → Backup**, **IP → Addresses → New**, then **Files → Restore**.
 
 ```routeros
 /system backup save name=before-change
-/ip address add address=10.99.99.1/24 interface=ether4 comment="test change"
+/ip address add address=99.99.99.1/24 interface=ether5 comment="test change"
 /system backup load name=before-change
 ```
 
-Expected: the router reboots and the test address is gone.
-
-## Optional: reset and Netinstall on the hAP lite
-
-> [!WARNING]
-> Reset and Netinstall **erase the whole device configuration**. Save a `.backup` and an export of the hAP lite to your PC first.
-
-- `/system reset-configuration no-defaults=yes skip-backup=yes` clears the configuration and keeps RouterOS.
-- **Netinstall** reinstalls RouterOS from a PC over Ethernet. Use it when the device does not boot or the password is lost. Record the steps you follow and the version you install.
-
-## Evidence to capture
-
-| File name | Shows |
+| Backup | Test change |
 |---|---|
-| `Users.png` | `/user print` with `admin` disabled |
-| `NOC Denied.png` | `noc` user blocked from a config change |
-| `Services.png` | `/ip service print` after hardening |
-| `NTP Client.png` | HQ NTP client `synchronized` |
-| `Packages.png` | `/system package print` before and after upgrade |
-| `Scheduler.png` | `/system scheduler print` and the files it made |
-| `Restore Import.png` | `/import` output on HQ-RESTORE |
-| `Export Compare.png` | Diff between original and restored export |
-| `LAB-08.rsc` | `/export file=LAB-08` on HQ |
+| ![Backup named before-change](<HQ - Backup Before Change.png>) | ![Test address 99.99.99.1/24 on ether5](<HQ - Test Change Address.png>) |
 
-## Done when
+![Restore of before-change.backup](<HQ - Restore Backup.png>)
 
-- [ ] No router has an enabled `admin` user.
-- [ ] HQ and BRANCH sync time from the ISP.
-- [ ] A scheduled backup runs and leaves both files.
-- [ ] LAB-06 HQ config restored on a fresh CHR and compared.
-- [ ] README updated with results and status changed to Completed.
+After the reboot the test address is gone:
+
+![Address list without the test address](<HQ - IP Address After Backup Restore.png>)
+
+### 8. Rebuild HQ from the automatic backup
+
+`auto-backup.backup` from step 5 was taken before the reset, so restoring it brings HQ back in full, including the `noc` user that a text export cannot carry.
+
+WinBox: **Files → `auto-backup.backup` → Restore**.
+
+```routeros
+/system backup load name=auto-backup
+```
+
+| Addresses, with the WAN back on `ether3` | Users `admin` and `noc` |
+|---|---|
+| ![IP addresses with LAN, management and WAN](<HQ - IP Address After Restore.png>) | ![Users admin and noc after restore](<HQ - Users After Restore.png>) |
+
+![Firewall filter with all twelve rules back](<HQ - Firewall After Restore.png>)
+
+The scheduler, created after that backup, was added again (step 5).
+
+### 9. Backup and export
+
+```routeros
+/export file=LAB-08
+/system backup save name=LAB-08
+```
+
+![HQ export and backup](<HQ - Backup & Export.png>)
+
+## Results
+
+| Test | Result |
+|---|---|
+| `noc` user | Can log in and view; terminal refused with `not enough permissions` |
+| Management services | Only WinBox and SSH, from `192.168.56.0/24` |
+| Time | All routers on `Asia/Makassar`; HQ and BRANCH `synchronized` to `192.168.100.1`, stratum 6 |
+| Backup script | `auto-backup.backup` (28.6 KiB) and `auto-export.rsc` (3,776 B) created |
+| Scheduler | Daily at 02:00, next run 2026-12-01 |
+| Rebuild from `.rsc` after reset | Stopped at the DHCP client line; partial configuration only |
+| Restore from `.backup` | Test change removed; HQ fully recovered with users |
+
+## Troubleshooting
+
+| Symptom | Cause | Solution |
+|---|---|---|
+| HQ and BRANCH NTP clients stay `waiting` | The ISP NTP server had no time source and did not answer as a trusted server | Tick **Use Local Clock** on the ISP NTP server |
+| BRANCH still `waiting` after that change | The client had given up before the server was fixed | Disable and enable the NTP client; it synchronized within a minute |
+| Import after reset stopped halfway | A `.rsc` file stops at its first failing line (the DHCP client) | Check the Log after every import; recover with a `.backup`, which restores the exact state |
+| Scheduler would run only once | Interval left at `00:00:00` | Set the interval to `1d 00:00:00`; **Next Run** shows the following day |
+| No `ping` policy for the user group | RouterOS 7 has no separate `ping` policy | Use `test`, which covers ping and traceroute |
+
+## Lessons learned
+
+- A read-only account is the safe default for anyone who only needs to look.
+- An NTP server without an upstream source must be told to trust its own clock.
+- A schedule needs an interval; `00:00:00` means once.
+- A text export is good for reading and rebuilding, but it does not carry users and an import stops at the first error.
+- A backup is only proven once it has been restored.
+
+## Files
+
+| File | Content |
+|---|---|
+| [LAB-08.rsc](LAB-08.rsc) | Final CHR-HQ-1 export |
+| [auto-export.rsc](auto-export.rsc) | Export written by the backup script |
+| `*.png` | Configuration and test screenshots |
+
+Previous: [LAB-07](../LAB-07%20Bridging%20and%20ARP/) · Next: [LAB-09 — QoS and Bandwidth Management](../LAB-09%20QoS%20and%20Bandwidth%20Management/)

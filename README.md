@@ -6,14 +6,14 @@
 
 ![RouterOS](https://img.shields.io/badge/MikroTik-RouterOS%20CHR-2563eb?style=flat-square)
 ![GNS3](https://img.shields.io/badge/GNS3-Virtual%20Lab-0f766e?style=flat-square)
-![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--07-16a34a?style=flat-square)
-![Planned](https://img.shields.io/badge/Planned-LAB--08%20to%20LAB--13-ca8a04?style=flat-square)
+![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--08-16a34a?style=flat-square)
+![Planned](https://img.shields.io/badge/Planned-LAB--09%20to%20LAB--13-ca8a04?style=flat-square)
 
 </div>
 
 ## Overview
 
-Thirteen hands-on MikroTik RouterOS labs for practising MTCNA topics. LAB-01 to LAB-07 are completed: they grow one network step by step, from a single router with one LAN to two sites linked by static routing, then add a bridged LAN with ARP control. LAB-08 to LAB-13 are step-by-step guides for the remaining topics (management and backup, QoS, advanced firewall, PPPoE and tunnels, tools, and wireless) and are being worked through one by one.
+Thirteen hands-on MikroTik RouterOS labs for practising MTCNA topics. LAB-01 to LAB-08 are completed: they grow one network step by step, from a single router with one LAN to two sites linked by static routing, then add a bridged LAN with ARP control and day-to-day management with backups. LAB-09 to LAB-13 are step-by-step guides for the remaining topics (QoS, advanced firewall, PPPoE and tunnels, tools, and wireless) and are being worked through one by one.
 
 Each lab follows the same workflow: **learn → configure → verify → troubleshoot → document**. Lab write-ups record the goal, topology, configuration, test results, and lessons learned.
 
@@ -39,6 +39,7 @@ Each lab follows the same workflow: **learn → configure → verify → trouble
 | [LAB-05 — DHCP Server & LAN Client Management](LAB-05%20DHCP%20Server%20%26%20LAN%20Client%20Management/) | Dynamic LAN addressing | DHCP pool, network, leases, DORA, troubleshooting | Completed |
 | [LAB-06 — Routing Fundamental](LAB-06%20Routing%20Fundamental/) | HQ–Branch integration | Static routes, forward policy, NAT exemption, two-way testing | Completed² |
 | [LAB-07 — Bridging and ARP](LAB-07%20Bridging%20and%20ARP/) | Switched LAN | Bridge ports, MAC learning, ARP `reply-only`, static ARP | Completed |
+| [LAB-08 — RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Device management | Users and groups, services, NTP, scripts and scheduler, backup and restore | Completed |
 
 ¹ LAB-03 verifies NAT and connectivity to the **simulated ISP**, not access to the public Internet.
 ² Two-way connectivity was validated, then extended with DNS for both LANs, a reserved transit address, a BRANCH firewall, and management hardening on all routers.
@@ -49,7 +50,6 @@ These step-by-step guides fill the remaining MTCNA topics. Each one is written b
 
 | Lab | Topic | Skills | Status |
 |---|---|---|---|
-| [LAB-08 — RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Device management | Users and groups, services, NTP, upgrade, scheduled backup, restore | Planned |
 | [LAB-09 — QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Traffic shaping | Simple queues, burst, PCQ | Planned |
 | [LAB-10 — Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Firewall | Address lists, dst-nat, logging, FastTrack | Planned |
 | [LAB-11 — PPPoE and Tunnels](LAB-11%20PPPoE%20and%20Tunnels/) | Access and VPN | PPPoE server/client, L2TP/IPsec site-to-site, route failover | Planned |
