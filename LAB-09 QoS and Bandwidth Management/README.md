@@ -1,119 +1,228 @@
 # LAB-09 — QoS and Bandwidth Management
 
-**Status:** Planned — guide ready, not yet performed
-**Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox
+**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), WinBox 4
 **Skills:** simple queues, max-limit, burst, PCQ, bandwidth testing
 
-## Goal
+## In plain words
 
-Limit and share LAN bandwidth on HQ with **simple queues**, then prove each limit with a real traffic test. Builds on the LAB-06 topology (with the LAB-07 bridge if done).
+An Internet provider sells plans: 10 Mbps for one customer, 50 Mbps for another. This lab makes the lab's ISP router act like that provider. It limits how fast its two customers, HQ and BRANCH, may send and receive, and every limit is proven with a real speed test.
 
-## Topology change
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Turned on the speed-test server on the ISP | BRANCH and HQ can measure their speed to the ISP |
+| 2 | Measured BRANCH with no limit | About 1,016 / 991 kbps |
+| 3 | Limited BRANCH to 256k up / 512k down | 211 / 466 kbps |
+| 4 | Allowed short bursts above the limit | A short jump at the start, then back to about 256k |
+| 5 | Shared 512k between HQ and BRANCH with PCQ | Each customer about 100–128 kbps |
+| 6 | Turned the test server off and saved the configuration | ISP export and backup |
 
-VPCS cannot generate bulk traffic. Add **CLIENT-CHR**, a CHR node with identity `CLIENT`, to the HQ LAN (`bridge-lan` from LAB-07, or `ether2`).
+## Theory
+
+### Bandwidth and kbps
+
+**Bandwidth** is how much data a link carries per second. It is measured in bits per second: **kbps** (thousand), **Mbps** (million). **Upload** is data a device sends; **download** is data it receives.
+
+### QoS and queues
+
+**QoS** (Quality of Service) means deciding who gets how much of a link. A router does this with **queues**: packets wait in line and leave no faster than the configured rate. Packets that arrive faster than they can leave are held back or dropped, so the sender slows down.
+
+### Simple queue
+
+A **simple queue** limits the traffic of one **target**: an IP address or a network. Its main values:
+
+| Setting | Meaning |
+|---|---|
+| Target | Whose traffic is limited, here `192.168.100.253/32` (BRANCH) |
+| Max Limit | The top speed, written **upload/download from the target's point of view** |
+
+Simple queues are checked from top to bottom, and traffic is counted in the first queue whose target matches.
+
+### Burst
+
+**Burst** lets a target go faster for a short time, so that short tasks such as opening a web page feel quick, while long downloads are held to the normal limit.
+
+| Setting | Meaning |
+|---|---|
+| Burst Limit | The highest speed allowed during a burst (512k) |
+| Burst Threshold | Burst is allowed only while the average speed is below this (192k) |
+| Burst Time | The period over which that average is calculated (16 s) |
+
+At the start of a transfer the average is low, so the burst speed is allowed. As the average climbs above the threshold, the speed falls back to Max Limit.
+
+### PCQ
+
+**PCQ** (Per Connection Queue) splits one queue into a small sub-queue for **every address** it sees, so one customer cannot take the whole link.
+
+| Setting | Meaning |
+|---|---|
+| Kind `pcq` | Queue type that creates the sub-queues |
+| Rate | Speed for each sub-queue (128k per customer) |
+| Classifier | How traffic is split: **Src. Address** for upload (one sub-queue per sender), **Dst. Address** for download (one per receiver) |
+
+A simple queue then uses `pcq-up` for upload and `pcq-down` for download, with an overall Max Limit (512k) above them.
+
+### Bandwidth test
+
+**Bandwidth Test** (Tools) sends as much data as possible between two MikroTik routers and reports the speed. One router runs the **BTest Server**; the other runs the test against it. **Tx** is data the testing router sends, **Rx** is what it receives, and **direction `both`** measures both at once.
+
+### CHR free licence
+
+A free CHR licence limits each interface to about **1 Mbps**. That is why the baseline stops near 1,000 kbps and why every limit in this lab is set well below 1 Mbps.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **ISP** | Internet Service Provider; here a CHR router that plays the provider. |
+| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **CLI** | Configuring the router by typing commands. |
+| **IP address, `/32`** | The address of one device; `/32` means exactly that one address. |
+| **TCP** | The protocol used for the test; it slows down by itself when packets are dropped. |
+| **CPU load** | How busy the router's processor is during the test. |
+| **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration; backup is a binary copy for restoring the same router. |
+
+## Topology
+
+No new devices. HQ (`192.168.100.254`) and BRANCH (`192.168.100.253`) are the customers of the ISP (`192.168.100.1`) on the transit network. The queues run on the ISP, and the speed tests are started on HQ and BRANCH.
 
 ```text
-CLIENT-CHR ── HQ LAN ── CHR-HQ-1 ── ether3 ── CHR-ISP-1 (bandwidth-test server)
+BRANCH  192.168.100.253 ──┐
+                          ├── Switch1 ── ISP 192.168.100.1  (queues + BTest Server)
+HQ      192.168.100.254 ──┘
 ```
-
-> [!WARNING]
-> A free CHR license limits upload on each interface to **1 Mbps**. Keep test limits well below that (256k–512k), or activate the free 60-day `p1` trial license.
 
 ## Steps
 
-### 1. Prepare the client and the server
+The configuration was done in WinBox. Each step lists the WinBox path, the equivalent CLI, and a screenshot of the result.
 
-On CLIENT-CHR:
+### 1. Turn on the BTest Server (ISP)
 
-```routeros
-/system identity set name=CLIENT
-/ip dhcp-client add interface=ether1
-/ip address print
-```
-
-Expected: a lease from `DHCP-LAN` in `192.168.10.10-192.168.10.100`. Write down `<CLIENT_IP>`.
-
-On ISP (LAB-08 hardening turns this off):
+WinBox: **Tools → BTest Server**.
 
 ```routeros
 /tool bandwidth-server set enabled=yes authenticate=yes
 ```
 
-### 2. Baseline without a queue
+![BTest Server enabled with authentication](<ISP - BTest Server.png>)
 
-On CLIENT-CHR:
+### 2. Baseline test with no queue (BRANCH)
+
+WinBox: **Tools → Bandwidth Test**: address `192.168.100.1`, protocol `tcp`, direction `both`, a user and password of the ISP router.
 
 ```routeros
-/tool bandwidth-test address=192.168.100.1 protocol=tcp direction=both \
-    user=admin password=<ISP_PASSWORD> duration=20s
+/tool bandwidth-test address=192.168.100.1 protocol=tcp direction=both user=admin password=<ISP_PASSWORD>
 ```
 
-Record tx/rx averages. This is the number every queue is compared with.
+![Bandwidth Test settings, password hidden](<BRANCH - Bandwidth Test Settings.png>)
 
-### 3. Simple queue with max-limit
+Total average **1,016.4 / 990.6 kbps**: the free-licence ceiling of about 1 Mbps.
 
-On HQ. `max-limit` is written **upload/download** from the target's point of view.
+![Baseline result, about 1 Mbps each way](<BRANCH - Bandwidth Test Baseline.png>)
+
+### 3. Simple queue with max-limit (ISP)
+
+WinBox: **Queues → Simple Queues → New**.
 
 ```routeros
-/queue simple add name=CLIENT-limit target=<CLIENT_IP>/32 max-limit=256k/512k
+/queue simple add name=BRANCH-plan target=192.168.100.253/32 max-limit=256k/512k
 ```
 
-Run the bandwidth test again, then:
+![Simple queue BRANCH-plan, 256k upload and 512k download](<ISP - Simple Queue BRANCH-plan.png>)
+
+The same test now averages **211.0 / 465.9 kbps**. The graph drops from about 1 Mbps to the new limit when the queue takes effect.
+
+![Max-limit result, about 211 / 466 kbps](<BRANCH - Bandwidth Test Max-Limit.png>)
+
+### 4. Burst (ISP)
 
 ```routeros
-/queue simple print stats
-```
-
-Expected: client upload close to 256 kbps, download close to 512 kbps, and the queue byte counters rising.
-
-### 4. Burst
-
-```routeros
-/queue simple set [find name=CLIENT-limit] max-limit=256k/256k \
+/queue simple set [find name=BRANCH-plan] max-limit=256k/256k \
     burst-limit=512k/512k burst-threshold=192k/192k burst-time=16s/16s
 ```
 
-Run a 40-second test. Expected: the first seconds near 512 kbps, then a drop to 256 kbps once the average rate passes the threshold. Explain the result with the three burst values.
+![BRANCH-plan with burst limit 512k, threshold 192k, time 16 s](<ISP - Simple Queue Burst.png>)
 
-### 5. PCQ for per-host fairness
+The graph jumps to about 480 kbps right at the start, then settles around 256k. Total average **212.1 / 239.0 kbps**.
+
+![Burst result, short peak then about 256k](<BRANCH - Bandwidth Test Burst.png>)
+
+### 5. PCQ for HQ and BRANCH (ISP)
+
+`BRANCH-plan` is removed first; otherwise BRANCH would match it before the PCQ queue.
+
+WinBox: **Queues → Queue Types → New** twice, then **Simple Queues → New** with the queue types on the **Advanced** tab.
 
 ```routeros
-/queue simple remove [find name=CLIENT-limit]
+/queue simple remove [find name=BRANCH-plan]
 /queue type add name=pcq-up kind=pcq pcq-rate=128k pcq-classifier=src-address
 /queue type add name=pcq-down kind=pcq pcq-rate=128k pcq-classifier=dst-address
-/queue simple add name=LAN-PCQ target=192.168.10.0/24 \
-    queue=pcq-up/pcq-down max-limit=512k/512k
+/queue simple add name=CUSTOMERS target=192.168.100.253/32,192.168.100.254/32 \
+    max-limit=512k/512k queue=pcq-up/pcq-down
 ```
 
-Expected: CLIENT-CHR gets about 128 kbps each way even though the queue allows 512k. PCQ makes one sub-queue per address, so each host gets its own share instead of one host taking everything. With a second CHR client, both would get 128k.
+| `pcq-up` (per sender) | `pcq-down` (per receiver) |
+|---|---|
+| ![Queue type pcq-up, 128k, classifier Src. Address](<ISP - Queue Type pcq-up.png>) | ![Queue type pcq-down, 128k, classifier Dst. Address](<ISP - Queue Type pcq-down.png>) |
 
-### 6. FastTrack note
+![Queue Types list with pcq-up and pcq-down next to the built-in types](<ISP - Queue Types.png>)
 
-Connections that are fast-tracked skip simple queues. LAB-06 HQ has no FastTrack rule, so queues work here. LAB-10 adds FastTrack and shows the conflict.
+| Queue `CUSTOMERS`: targets and limit | Queue `CUSTOMERS`: queue types |
+|---|---|
+| ![CUSTOMERS with targets .253 and .254, 512k/512k](<ISP - Simple Queue CUSTOMERS.png>) | ![CUSTOMERS using pcq-up and pcq-down](<ISP - Simple Queue CUSTOMERS Queue Type.png>) |
 
-### 7. Clean up
+Tests from BRANCH and HQ at the same time. Each customer stays near its own 128k share although the queue allows 512k in total.
+
+| BRANCH | HQ |
+|---|---|
+| ![BRANCH under PCQ, about 104 / 103 kbps](<BRANCH - Bandwidth Test PCQ.png>) | ![HQ under PCQ, download about 119 kbps](<HQ - Bandwidth Test PCQ.png>) |
+
+### 6. Save the configuration (ISP)
 
 ```routeros
-/queue simple print
-/export file=LAB-09
+/tool bandwidth-server set enabled=no
+/export file=LAB-09-ISP
+/system backup save name=LAB-09-ISP
 ```
 
-Turn the ISP bandwidth server off again if you keep the LAB-08 hardening.
+![ISP export and backup](<ISP - Backup & Export.png>)
 
-## Evidence to capture
+## Results
 
-| File name | Shows |
+| Test | Setting | Measured (total average) |
+|---|---|---|
+| Baseline | None | 1,016.4 / 990.6 kbps |
+| Max-limit | 256k / 512k | 211.0 / 465.9 kbps |
+| Burst | 256k, burst 512k, threshold 192k, 16 s | Peak about 480k, then 212.1 / 239.0 kbps |
+| PCQ, BRANCH | 128k per address, 512k total | 104.1 / 103.4 kbps |
+| PCQ, HQ (same time) | 128k per address, 512k total | Download 119.4 kbps |
+
+Measured rates stay a little under each limit, most likely because the limit counts whole packets including headers while the test reports the data it moved.
+
+## Troubleshooting
+
+| Symptom | Cause | Solution |
+|---|---|---|
+| Baseline only about 1 Mbps | Free CHR licence limit per interface | Keep test limits well below 1 Mbps |
+| Would a queue on the ISP limit traffic started by BRANCH itself? | Unclear before testing | Tested in step 3: the queue limits it, so no extra client machine was needed |
+| A typo created an extra queue type `pcq-uo` | Name typed wrong | Removed it; only `pcq-up` and `pcq-down` remain in the export |
+| A screenshot showed the test password | The Password field is part of the Bandwidth Test window | Field hidden before publishing; capture only the results area |
+
+## Lessons learned
+
+- Max Limit is written from the target's point of view: upload first, download second.
+- Burst gives short tasks a speed boost without raising the long-term limit.
+- PCQ shares one limit fairly between many users without writing one queue per user.
+- Queue order matters: traffic is counted in the first simple queue that matches.
+- Always measure a baseline first, otherwise a limit cannot be told apart from a licence or hardware ceiling.
+
+## Files
+
+| File | Content |
 |---|---|
-| `Topology.png` | GNS3 drawing with CLIENT-CHR |
-| `Baseline Test.png` | Bandwidth test with no queue |
-| `Max-Limit Test.png` | Test result with `CLIENT-limit` |
-| `Queue Stats.png` | `/queue simple print stats` |
-| `Burst Test.png` | Rate during the first seconds and after |
-| `PCQ Test.png` | Test result with `LAN-PCQ` |
-| `LAB-09.rsc` | `/export file=LAB-09` on HQ |
+| [LAB-09-ISP.rsc](LAB-09-ISP.rsc) | CHR-ISP-1 export with the PCQ queue |
+| `*.png` | Configuration and test screenshots |
 
-## Done when
-
-- [ ] Baseline, max-limit, burst, and PCQ tests recorded with numbers.
-- [ ] Each measured rate explained against its queue setting.
-- [ ] README updated with results and status changed to Completed.
+Previous: [LAB-08](../LAB-08%20RouterOS%20Management%20and%20Backup/) · Next: [LAB-10 — Advanced Firewall and Port Forwarding](../LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/)
