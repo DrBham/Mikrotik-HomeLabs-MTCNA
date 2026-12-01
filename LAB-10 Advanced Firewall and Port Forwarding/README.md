@@ -2,141 +2,174 @@
 
 **Status:** Planned — guide ready, not yet performed
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox
-**Skills:** address lists, dynamic blocking, dst-nat port forwarding, firewall logging, FastTrack
+**Skills (MTCNA Module 6):** interface lists, address lists, firewall logging, src-nat vs masquerade, dst-nat, redirect, FastTrack and Fast Path
 
 ## Goal
 
-Extend the LAB-04 HQ firewall with **address lists**, publish one internal service with **dst-nat**, **log** dropped traffic, and measure what **FastTrack** does to throughput and to the LAB-09 queues. Builds on the LAB-06 topology plus `CLIENT-CHR` on the HQ LAN from LAB-09.
+Extend the HQ firewall from LAB-04/LAB-07 with the Module 6 topics that are still missing: rules written with **interface lists** and **address lists**, **logging**, the three NAT actions **src-nat**, **dst-nat** and **redirect**, and **FastTrack**. Only existing nodes are used: ISP, HQ, PC1 and PC3.
 
 ## Topology change
 
-None. `CLIENT-CHR` (from LAB-09) sits on the HQ LAN and becomes the port-forward target.
+None.
 
 ```text
 CHR-ISP-1 192.168.100.1
-      |  tcp 2222
-CHR-HQ-1 ether3 192.168.100.254  --dst-nat-->  CLIENT-CHR <CLIENT_IP>:22
       |
-   HQ LAN 192.168.10.0/24 (PC1, CLIENT-CHR)
+CHR-HQ-1 ether3 192.168.100.254 (WAN)
+      |
+bridge-lan 192.168.10.1/24 (LAN) ── PC1 192.168.10.100, PC3
 ```
 
 > [!WARNING]
-> Turn on WinBox **Safe Mode** before editing input rules. Step 1 changes the rule that keeps your management session alive.
+> Turn on **Safe Mode** before editing input rules. Step 2 changes the rule that keeps your management session alive.
 
 ## Steps
 
-### 1. Management address list
+### 1. Interface lists: LAN and WAN
+
+An **interface list** is a named group of interfaces. Rules that use lists keep working when ports are added or renamed.
+
+```routeros
+/interface list add name=LAN
+/interface list add name=WAN
+/interface list member add list=LAN interface=bridge-lan
+/interface list member add list=WAN interface=ether3
+/ip firewall filter set [find comment="LAN to WAN"] !src-address !out-interface \
+    in-interface-list=LAN out-interface-list=WAN
+/ip firewall filter set [find comment~"Allow LAN DNS"] !in-interface in-interface-list=LAN
+```
+
+Expected: PC1 still reaches `192.168.100.1` and resolves `isp.lab`.
+
+### 2. Management address list
 
 ```routeros
 /ip firewall address-list add list=MGMT-HOSTS address=192.168.56.0/24 comment="Management network"
 /ip firewall filter set [find chain=input src-address=192.168.56.0/24] \
     !src-address src-address-list=MGMT-HOSTS comment="Management"
-/ip firewall filter print where chain=input
 ```
 
-Expected: the management rule now shows `src-address-list=MGMT-HOSTS`, and WinBox stays connected. To add another admin host later, edit the list, not the rule.
+Expected: WinBox stays connected; the rule shows `src-address-list=MGMT-HOSTS`.
 
-### 2. Block one LAN host for 10 minutes
+### 3. Block one LAN host for 10 minutes
 
 ```routeros
 /ip firewall filter add chain=forward action=drop src-address-list=BLOCKED \
-    comment="Drop blocked hosts" \
-    place-before=[find comment="LAN to WAN"]
+    comment="Drop blocked hosts" place-before=[find comment="LAN to WAN"]
 /ip firewall address-list add list=BLOCKED address=192.168.10.100 timeout=10m comment="PC1 test"
 ```
 
-Tests from PC1:
-
-| Test | Expected |
+| Test from PC1 | Expected |
 |---|---|
-| `ping 192.168.100.1` | Timeout: forwarded traffic hits the BLOCKED drop |
-| `ping 192.168.10.1` | Replies: `input` chain, not affected by the forward rule |
+| `ping 192.168.100.1` | Timeout: forwarded traffic is dropped |
+| `ping 192.168.10.1` | Replies: `input` chain, not affected |
 
-```routeros
-/ip firewall address-list print where list=BLOCKED
-```
-
-Expected: the entry shows a counting-down `timeout`. After it expires (or after `remove`), PC1 reaches the ISP again.
-
-### 3. Port forward SSH to CLIENT-CHR
-
-Pin the client address first, so the forward target never moves:
-
-```routeros
-/ip dhcp-server lease make-static [find address=<CLIENT_IP>]
-/ip dhcp-server lease set [find address=<CLIENT_IP>] comment="CLIENT-CHR reserved"
-```
-
-Then the NAT rule and the matching forward accept:
-
-```routeros
-/ip firewall nat add chain=dstnat action=dst-nat in-interface=ether3 protocol=tcp \
-    dst-port=2222 to-addresses=<CLIENT_IP> to-ports=22 comment="SSH to CLIENT-CHR"
-/ip firewall filter add chain=forward action=accept connection-state=new \
-    connection-nat-state=dstnat in-interface=ether3 comment="Allow port forwards" \
-    place-before=[find comment="Drop other new forward"]
-```
-
-Test from CHR-ISP-1:
-
-```routeros
-/system ssh address=192.168.100.254 port=2222 user=admin
-```
-
-Expected: the login prompt of `CLIENT-CHR` (check the identity in the prompt), not HQ. `/ip firewall nat print stats` shows the dst-nat counter rising.
+The address-list entry counts down and disappears after 10 minutes; PC1 then reaches the ISP again.
 
 ### 4. Log dropped input
 
 ```routeros
-/ip firewall filter set [find comment="Drop other new input"] \
-    log=yes log-prefix="DROP-IN"
+/ip firewall filter set [find comment="Drop other new input"] log=yes log-prefix="DROP-IN"
 ```
 
-Trigger from CHR-ISP-1: `/ping 192.168.100.254 count=3`. HQ only accepts ICMP from the LAN, so these packets are dropped.
+Trigger from the ISP: `/ping 192.168.100.254 count=3`. HQ accepts ICMP only from the LAN.
 
 ```routeros
 /log print where message~"DROP-IN"
 ```
 
-Expected: three entries with `in:ether3`, source `192.168.100.1`, protocol ICMP.
+Expected: three entries with `in:ether3` and source `192.168.100.1`.
 
-### 5. FastTrack
+### 5. src-nat vs masquerade
+
+**Masquerade** uses whatever address the outgoing interface has. **src-nat** writes a fixed address. HQ's WAN address `192.168.100.254` is reserved on the ISP (LAB-06), so src-nat can be shown:
 
 ```routeros
-/ip firewall filter add chain=forward action=fasttrack-connection \
+/ip firewall nat disable [find action=masquerade]
+/ip firewall nat add chain=srcnat action=src-nat out-interface-list=WAN \
+    to-addresses=192.168.100.254 comment="src-nat test"
+```
+
+Test PC1 → `192.168.100.1`, check `/ip firewall connection print` (source translated to `.254`), then switch back:
+
+```routeros
+/ip firewall nat remove [find comment="src-nat test"]
+/ip firewall nat enable [find action=masquerade]
+/ip firewall nat set [find action=masquerade] !out-interface out-interface-list=WAN
+```
+
+Lesson to write down: masquerade suits a DHCP WAN; src-nat needs an address that never changes.
+
+### 6. dst-nat: publish a LAN host
+
+**dst-nat** rewrites the destination, so traffic sent to the router's WAN address reaches a host inside. The LAN hosts here are VPCS, which only answer ping, so ICMP is forwarded to PC1:
+
+```routeros
+/ip firewall nat add chain=dstnat action=dst-nat in-interface-list=WAN dst-address=192.168.100.254 \
+    protocol=icmp to-addresses=192.168.10.100 comment="dst-nat test to PC1"
+/ip firewall filter add chain=forward action=accept connection-state=new \
+    connection-nat-state=dstnat in-interface-list=WAN comment="Allow dst-nat" \
+    place-before=[find comment="Drop other new forward"]
+```
+
+Test from the ISP: `/ping 192.168.100.254`. Expected: replies arrive (HQ itself drops ICMP from the WAN, see step 4), with TTL one lower than a reply from HQ, because PC1 is one hop further. `/ip firewall nat print stats` shows the counter rising.
+
+For a real service the rule names a protocol and port, for example `protocol=tcp dst-port=8080 to-ports=80`. Remove the ICMP test afterwards:
+
+```routeros
+/ip firewall nat remove [find comment="dst-nat test to PC1"]
+```
+
+### 7. redirect: force LAN DNS to the router
+
+**redirect** is dst-nat to the router itself. Here every DNS query from the LAN is answered by HQ, even if a PC is set to another DNS server.
+
+```routeros
+/ip firewall nat add chain=dstnat action=redirect in-interface-list=LAN protocol=udp \
+    dst-port=53 to-ports=53 comment="Force LAN DNS"
+```
+
+Test on PC1: `ip dns 8.8.8.8`, then `ping isp.lab`. Expected: the name still resolves to `192.168.100.1`, because HQ answers instead of 8.8.8.8.
+
+### 8. FastTrack and Fast Path
+
+**FastTrack** marks established connections so their packets skip most of the firewall, NAT checks and queues. That saves CPU but means simple queues no longer see those packets. **Fast Path** is the underlying shortcut that FastTrack uses; it only works when the traffic does not need the skipped features.
+
+```routeros
+/ip firewall filter add chain=forward action=fasttrack-connection hw-offload=no \
     connection-state=established,related comment="FastTrack" \
     place-before=[find comment="Accept established forward"]
+/ip firewall filter print stats where comment="FastTrack"
 ```
 
-Repeat the LAB-09 bandwidth test from `CLIENT-CHR` to the ISP, then check:
+Generate TCP traffic from PC1 (`ping 192.168.100.1 -P 6 -p 53`) and check the FastTrack counter and **IP → Firewall → Connections** (flag `F` for fasttracked). Write down whether to keep FastTrack on a router that also shapes traffic.
+
+### 9. Export
 
 ```routeros
-/ip firewall filter print stats where action=fasttrack-connection
-/queue simple print stats
+/export file=LAB-10
+/system backup save name=LAB-10
 ```
-
-Expected: the FastTrack counter rises, and the LAB-09 simple queue no longer holds the client to its `max-limit`. FastTracked packets skip queues, mangle, and most of the firewall.
-
-Decide and write down whether to keep FastTrack: speed for all traffic, or queues that work. One option is to exclude the queued subnet with `src-address=!192.168.10.0/24` on the FastTrack rule.
 
 ## Evidence to capture
 
 | File name | Shows |
 |---|---|
-| `Address Lists.png` | `/ip firewall address-list print` with MGMT-HOSTS and BLOCKED |
-| `PC1 Blocked.png` | PC1 ping to ISP timing out, ping to gateway working |
-| `NAT Port Forward.png` | `/ip firewall nat print stats` with the dst-nat counter |
-| `SSH Via Port Forward.png` | SSH from ISP landing on CLIENT-CHR |
-| `Firewall Log.png` | `/log print where message~"DROP-IN"` |
-| `FastTrack Counter.png` | FastTrack rule counter |
-| `Queue With FastTrack.png` | Queue stats before and after FastTrack |
-| `LAB-10.rsc` | `/export file=LAB-10` |
+| `HQ - Interface Lists.png` | LAN and WAN lists with members |
+| `HQ - Address Lists.png` | MGMT-HOSTS and BLOCKED with timeout |
+| `PC1 - Blocked.png` | Ping to ISP timing out, ping to gateway working |
+| `HQ - Firewall Log.png` | DROP-IN log entries |
+| `HQ - Connections src-nat.png` | Connection translated by src-nat |
+| `ISP - Ping dst-nat.png` | Ping to HQ WAN answered by PC1 |
+| `PC1 - DNS Redirect.png` | `ip dns 8.8.8.8` and `ping isp.lab` still resolving |
+| `HQ - FastTrack.png` | FastTrack counter and fasttracked connections |
+| `LAB-10.rsc` | Export |
 
 ## Done when
 
-- [ ] Management access is controlled by the `MGMT-HOSTS` list.
-- [ ] A host in `BLOCKED` loses WAN access and gets it back after the timeout.
-- [ ] SSH from the ISP to HQ `:2222` reaches CLIENT-CHR.
-- [ ] Dropped input from the WAN appears in the log with the `DROP-IN` prefix.
-- [ ] FastTrack effect on queues is measured and the keep/remove decision is written down.
-- [ ] README updated with results and status changed to Completed.
+- [ ] LAN-to-WAN and DNS rules use interface lists.
+- [ ] Management access uses the MGMT-HOSTS list; a BLOCKED host loses WAN access until the timeout.
+- [ ] Dropped WAN input appears in the log.
+- [ ] src-nat, dst-nat and redirect each shown working, then the test rules removed.
+- [ ] FastTrack counter rising, keep/remove decision written down.
+- [ ] README rewritten as a completed lab with theory and glossary.

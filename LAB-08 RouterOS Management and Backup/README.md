@@ -13,7 +13,7 @@ A router that works is not yet a router that is well managed. This lab adds the 
 | 2 | Checked which management services are open | Only WinBox and SSH, only from the management network |
 | 3 | Set the time zone and NTP on all three routers | HQ and BRANCH take their time from the ISP router |
 | 4 | Recorded the RouterOS version and hardware | 7.21.5 long-term, x86_64, 256 MiB RAM |
-| 5 | Wrote a backup script and scheduled it daily | Backup files created; next run planned for 02:00 |
+| 5 | Wrote a backup script and scheduled it daily (extra, beyond the MTCNA outline) | Backup files created; next run planned for 02:00 |
 | 6 | Wiped HQ and rebuilt it from a text export | The import stopped halfway: an important lesson |
 | 7 | Tested restoring from a binary backup | A test change disappeared after the restore |
 | 8 | Rebuilt HQ from the automatic backup | Full configuration and users back |
@@ -51,7 +51,11 @@ Logs and schedules are only useful when every router shows the same, correct tim
 
 RouterOS is installed as a **package**. Its version and the hardware architecture must match any upgrade file. MikroTik publishes several release channels; **long-term** (7.21.5 here) favours stability, **stable** (7.25.2 was offered) gets features sooner. The lab has no real Internet upstream, so the router was not upgraded.
 
-### Scripts and scheduler
+### Scripts and scheduler (extra)
+
+> [!NOTE]
+> Scripts and the scheduler are not part of the MTCNA course outline (2026). They are kept here because they automate the backups that the outline does cover.
+
 
 A **script** is a saved list of commands. The **scheduler** runs a script at a set time and repeats it after an **interval**. An interval of `00:00:00` means "run once", so a daily job needs `1d 00:00:00`.
 
@@ -170,7 +174,7 @@ WinBox: **System → Packages** and **System → Resources**.
 |---|---|
 | ![Package routeros 7.21.5](<HQ - Packages.png>) | ![Resources: x86_64, 256 MiB RAM, 89.2 MiB disk, 7.21.5 long-term](<HQ - Resources.png>) |
 
-### 5. Backup script and daily schedule (HQ)
+### 5. Backup script and daily schedule (HQ) — extra, beyond the MTCNA outline
 
 WinBox: **System → Scripts → New**, **Run Script**, then **System → Scheduler → New**.
 

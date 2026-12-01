@@ -2,7 +2,7 @@
 
 **Status:** Planned — guide ready, not yet performed
 **Platform:** MikroTik hAP lite (RB941-2nD), RouterOS 7, legacy `wireless` package, WinBox, one phone or laptop as client
-**Skills:** AP mode, SSID and channel, WPA2-PSK security profile, registration table, access list, scan and frequency monitor, station mode
+**Skills (MTCNA Module 5 and the wireless part of Module 2):** 802.11 concepts, wireless packages, AP mode bridged to the LAN, SSID and channel, WPA2-PSK, WPA3 check, management frame protection, access list, client isolation, WPS, registration table, scan and frequency monitor, station mode
 
 ## Goal
 
@@ -112,6 +112,40 @@ Expected: `/interface wireless registration-table print` shows the home AP, `/ip
 > [!NOTE]
 > Part B opens no firewall. Add the LAB-04 style input and forward rules on `wlan1` before leaving it running.
 
+### Part C — More MTCNA Module 5 topics
+
+Go back to the Part A access point setup first.
+
+**C1. Wireless packages and standards (record, no change).** Check which wireless package the hAP lite runs (`/system package print`): older chips use `wireless`, newer 802.11ax devices use `wifi`. Record the supported band (`2ghz-b/g/n`), channel width, TX power and the country setting, and note which 802.11 standards (a/b/g/n/ac/ax/be) this radio cannot do.
+
+```routeros
+/interface wireless print detail
+/interface wireless info print
+```
+
+**C2. Client isolation.** Phones on the same AP stop seeing each other; each can still reach the router and the Internet.
+
+```routeros
+/interface wireless set wlan1 default-forward=no
+```
+
+Test: two phones on `MTCNA-LAB`, one pings the other (no reply), both ping `192.168.88.1` (reply).
+
+**C3. WPA3 and management frame protection.** Check whether the security profile offers `wpa3-psk`. If it does, add it; if not, record that this radio and package do not support WPA3. Then turn on protection of management frames, which stops forged disconnect messages:
+
+```routeros
+/interface wireless security-profiles set [find name=LAB-WPA2] management-protection=allowed
+```
+
+**C4. WPS.** WPS joins a device with a button instead of the password.
+
+```routeros
+/interface wireless set wlan1 wps-mode=push-button
+/interface wireless wps-push-button wlan1
+```
+
+Join a phone with **WPS** within two minutes, then set `wps-mode=disabled` again: WPS is convenient but weaker than a password.
+
 ## Limitations
 
 - 2.4 GHz only; no 5 GHz tests.
@@ -140,4 +174,5 @@ Blank out `<WIFI_PSK>`, `<HOME_PSK>`, `<HOME_SSID>`, and client MAC addresses be
 - [ ] Access list allows one client and refuses another.
 - [ ] Channel chosen with a written reason.
 - [ ] Station mode gives the wired laptop Internet through NAT.
+- [ ] Client isolation, management protection, WPS and the WPA3 check recorded.
 - [ ] README updated with results and status changed to Completed.

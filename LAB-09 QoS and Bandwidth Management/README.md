@@ -218,6 +218,55 @@ Measured rates stay a little under each limit, most likely because the limit cou
 - Queue order matters: traffic is counted in the first simple queue that matches.
 - Always measure a baseline first, otherwise a limit cannot be told apart from a licence or hardware ceiling.
 
+## Part B — planned (not yet performed)
+
+The MTCNA outline (2026) also lists **Destinations**, **limit-at** and **PCQ queue size** for simple queues. These steps add them on the same ISP router.
+
+### B1. Destinations
+
+A queue with a **Dst.** value only counts traffic between the target and that destination. Traffic to anywhere else passes without this limit.
+
+```routeros
+/queue simple add name=BRANCH-to-ISP target=192.168.100.253/32 dst=192.168.100.1/32 \
+    max-limit=256k/256k place-before=[find name=CUSTOMERS]
+```
+
+Test from BRANCH to `192.168.100.1` (limited to 256k), then disable the queue and compare.
+
+### B2. limit-at: a guaranteed minimum
+
+**Max Limit** is the ceiling; **limit-at** is the guaranteed floor. Under a parent queue, each child always gets its limit-at, and spare bandwidth is shared up to its max-limit.
+
+```routeros
+/queue simple disable [find name=CUSTOMERS]
+/queue simple add name=ALL-CUSTOMERS target=192.168.100.253/32,192.168.100.254/32 max-limit=512k/512k
+/queue simple add name=BRANCH-cir parent=ALL-CUSTOMERS target=192.168.100.253/32 \
+    limit-at=128k/128k max-limit=512k/512k
+/queue simple add name=HQ-cir parent=ALL-CUSTOMERS target=192.168.100.254/32 \
+    limit-at=384k/384k max-limit=512k/512k
+```
+
+Run the test from BRANCH alone (it may use up to 512k), then from both at once (BRANCH near 128k, HQ near 384k).
+
+### B3. PCQ queue size
+
+**Queue Size** (`pcq-limit`) is how much data one sub-queue may hold before packets are dropped; **Total Queue Size** (`pcq-total-limit`) caps all sub-queues together. Bigger queues absorb bursts but add delay.
+
+```routeros
+/queue type set [find name=pcq-up] pcq-limit=50KiB pcq-total-limit=2000KiB
+/queue type print detail where name~"pcq-"
+```
+
+### Part B evidence
+
+| File name | Shows |
+|---|---|
+| `ISP - Simple Queue Dst.png` | Queue with Dst. `192.168.100.1` |
+| `BRANCH - Bandwidth Test Dst.png` | Test limited only towards the destination |
+| `ISP - Simple Queue Parent.png` | Parent `ALL-CUSTOMERS` with two children |
+| `BRANCH - Bandwidth Test Limit-At.png` / `HQ - Bandwidth Test Limit-At.png` | Shares when both test at once |
+| `ISP - Queue Type Size.png` | PCQ queue size settings |
+
 ## Files
 
 | File | Content |

@@ -2,7 +2,7 @@
 
 **Status:** Planned — guide ready, not yet performed
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox, Wireshark
-**Skills:** Netwatch, Torch, traceroute, packet sniffer, logging, SNMP, graphing, structured break-fix diagnosis
+**Skills (MTCNA Module 9):** Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, resources, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, readable configuration; plus structured break-fix diagnosis
 
 ## Goal
 
@@ -98,6 +98,57 @@ Expected: system name `HQ`. Change `public` to your own community in a real netw
 
 The web view of graphs needs the `www` service, which LAB-06 hardening turns off. Open **Tools → Graphing** in WinBox instead.
 
+### 8. Ping and MAC ping
+
+**MAC ping** reaches a neighbour by its MAC address, without IP. It helps when an IP address is wrong or missing.
+
+```routeros
+/ping 192.168.100.1 count=3
+/ping 08:00:27:F5:24:29 interface=ether3 count=3
+```
+
+The MAC above is the ISP `ether2` seen in LAB-02. HQ's MAC-server is limited to the management port since LAB-06, so allow `ether3` temporarily on the ISP if MAC ping gets no answer: `/tool mac-server ping set enabled=yes`.
+
+### 9. Profiler and resources
+
+**Profiler** shows which RouterOS process uses the CPU. Start a bandwidth test (LAB-09) and watch it.
+
+```routeros
+/tool profile duration=10s
+/system resource print
+```
+
+### 10. IP Scan and traffic monitor
+
+**IP Scan** lists devices that answer on a network; the **traffic monitor** shows the rate of one interface.
+
+```routeros
+/tool ip-scan interface=bridge-lan address-range=192.168.10.0/24 duration=20s
+/interface monitor-traffic ether3 once
+```
+
+### 11. Health, MIB and supout.rif
+
+- **Health** (System → Health) shows voltage and temperature on hardware. CHR has no sensors; check it on the hAP lite in LAB-14.
+- **MIB**: an SNMP tool needs MikroTik's MIB file to name the values it reads. Download `Mikrotik.mib` from the MikroTik site and load it into the SNMP tool used in step 6.
+- **supout.rif** is a diagnostic file for MikroTik support: **Make Supout.rif** in WinBox. It contains the full configuration, so it is created and viewed locally but **never published**.
+
+```routeros
+/system sup-output name=lab12
+```
+
+### 12. History and readable configuration
+
+**System → History** lists recent changes and allows undo. Comments and clear names (`bridge-lan`, `Drop other new input`) make exports readable; `/export` shows them.
+
+```routeros
+/system history print
+```
+
+### 13. E-mail and Speed Test (theory)
+
+**Tools → E-mail** sends alerts (for example from Netwatch) through an SMTP server, and **Tools → Speed Test** measures speed to MikroTik's servers. Both need real Internet access; the GNS3 lab has none, so they are described here and tried on the hAP lite if possible.
+
 ## Break-fix
 
 Inject the faults below **one at a time, in random order** (ask someone else to pick, or roll a die). Before each fault, restore with `/system backup load name=before-lab12` or undo the command.
@@ -135,6 +186,11 @@ Verify    : the test that now passes
 | `Graphing.png` | WinBox interface graph for `ether3` |
 | `Break-Fix Fault N.png` | One screenshot per fault (symptom or key evidence) |
 | `LAB-12.rsc` | `/export file=LAB-12` on HQ |
+| `HQ - MAC Ping.png` | Ping by MAC address |
+| `HQ - Profiler.png` | CPU use per process |
+| `HQ - IP Scan.png` | Devices found on the LAN |
+| `HQ - Traffic Monitor.png` | ether3 rate |
+| `HQ - History.png` | Recent changes |
 
 ## Done when
 

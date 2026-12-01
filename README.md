@@ -7,13 +7,13 @@
 ![RouterOS](https://img.shields.io/badge/MikroTik-RouterOS%20CHR-2563eb?style=flat-square)
 ![GNS3](https://img.shields.io/badge/GNS3-Virtual%20Lab-0f766e?style=flat-square)
 ![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--09-16a34a?style=flat-square)
-![Planned](https://img.shields.io/badge/Planned-LAB--10%20to%20LAB--13-ca8a04?style=flat-square)
+![Planned](https://img.shields.io/badge/Planned-LAB--10%20to%20LAB--14-ca8a04?style=flat-square)
 
 </div>
 
 ## Overview
 
-Thirteen hands-on MikroTik RouterOS labs for practising MTCNA topics. LAB-01 to LAB-09 are completed: they grow one network step by step, from a single router with one LAN to two sites linked by static routing, then add a bridged LAN with ARP control and day-to-day management with backups, and bandwidth limits with queues. LAB-10 to LAB-13 are step-by-step guides for the remaining topics (advanced firewall, PPPoE and tunnels, tools, and wireless) and are being worked through one by one.
+Fourteen hands-on MikroTik RouterOS labs for practising the topics of the MTCNA course outline (2026). LAB-01 to LAB-09 are completed: they grow one network step by step, from a single router with one LAN to two sites linked by static routing, then add a bridged LAN with ARP control and day-to-day management with backups, and bandwidth limits with queues. LAB-10 to LAB-14 are step-by-step guides for the remaining topics (advanced firewall and NAT, PPPoE and VPN, tools, wireless, and device management on real hardware) and are being worked through one by one.
 
 Each lab follows the same workflow: **learn → configure → verify → troubleshoot → document**. Lab write-ups record the goal, topology, configuration, test results, and lessons learned.
 
@@ -51,10 +51,38 @@ These step-by-step guides fill the remaining MTCNA topics. Each one is written b
 
 | Lab | Topic | Skills | Status |
 |---|---|---|---|
-| [LAB-10 — Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Firewall | Address lists, dst-nat, logging, FastTrack | Planned |
-| [LAB-11 — PPPoE and Tunnels](LAB-11%20PPPoE%20and%20Tunnels/) | Access and VPN | PPPoE server/client, L2TP/IPsec site-to-site, route failover | Planned |
-| [LAB-12 — Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Operations | Netwatch, Torch, sniffer, logging, SNMP, break-fix scenarios | Planned |
-| [LAB-13 — Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Wireless (real hardware) | AP and station modes, WPA2, access list, registration table | Planned |
+| [LAB-10 — Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Firewall | Interface lists, address lists, logging, src-nat, dst-nat, redirect, FastTrack | Planned |
+| [LAB-11 — PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | Access, VPN, routing | PPP profile and secrets, PPPoE client, L2TP remote-access VPN, IP Cloud, Back to Home, distance, ECMP | Planned |
+| [LAB-12 — Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Operations | Netwatch, MAC ping, Profiler, IP Scan, Torch, sniffer, logging, SNMP, supout.rif, break-fix scenarios | Planned |
+| [LAB-13 — Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Wireless (real hardware) | AP and station modes, WPA2/WPA3 check, access list, client isolation, WPS, registration table | Planned |
+| [LAB-14 — Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Device management (real hardware) | Default config, Quick Set, WebFig, MAC-WinBox, RoMON, upgrades, RouterBOOT, device-mode, Netinstall | Planned |
+
+## MTCNA Outline Coverage
+
+Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ completed · 🟡 planned guide · ⚪ not possible in this lab setup.
+
+| Module | Topics | Labs |
+|---|---|---|
+| 1. Introduction | WinBox, identity, IP services, logins, packages, backup vs export, restore, reset, Safe Mode, CHR licence | ✅ LAB-01, LAB-06, LAB-08 |
+| | Default configuration, Quick Set, WebFig, MAC-WinBox, MAC-Telnet, RoMON, CLI principles, IPv6 defaults, RouterOS and RouterBOOT upgrade, device-mode, editing an export, Netinstall, Flashfig, licence levels | 🟡 LAB-14 |
+| | Console cable | ⚪ hAP lite has no console port (theory in LAB-14) |
+| 2. Bridging | Bridge, ports, IP on the bridge | ✅ LAB-07 |
+| | Bridging a wireless network | 🟡 LAB-13 |
+| | Station bridge | ⚪ needs two MikroTik wireless devices |
+| 3. DHCP | DHCP client and server, leases, pool and ranges, ARP modes and table, DNS | ✅ LAB-02, LAB-05, LAB-06, LAB-07 |
+| 4. Routing | Static and default routes, route flags | ✅ LAB-02, LAB-06 |
+| | Administrative distance, longest prefix match, ECMP | 🟡 LAB-11 |
+| 5. Wireless | 802.11 concepts, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | 🟡 LAB-13 |
+| 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
+| | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | 🟡 LAB-10 |
+| 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
+| | Destinations, limit-at, PCQ queue size | 🟡 LAB-09 part B |
+| 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN, IP Cloud, Back to Home | 🟡 LAB-11 |
+| 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-08, LAB-09, LAB-06 |
+| | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | 🟡 LAB-12 |
+| | Health, Speed Test, e-mail | 🟡 LAB-14 / LAB-12 (need hardware or Internet) |
+
+Extras beyond the outline: scripts and scheduler (LAB-08) and break-fix troubleshooting scenarios (LAB-12).
 
 ## Topology
 
@@ -117,7 +145,7 @@ Start with LAB-01 to follow the labs in order, or open LAB-06 for the complete t
 
 - **Simulated ISP:** the ISP router has no real upstream, so NAT and default-route tests prove connectivity to the simulated ISP only, not to the public Internet.
 - **Dynamic WAN address:** HQ receives `.254` by DHCP. The Branch static route points to that address, so the ISP reserves it for HQ.
-- **Not covered yet:** bridging, wireless, queues (QoS), tunnels/PPPoE, and RouterOS tools such as Netwatch and Torch. Guides for these are in the planned labs above.
+- **Not covered yet:** firewall extras, tunnels and VPN, tools, wireless and hardware management; guides are in the planned labs above. See the coverage table below.
 - **Published files:** configurations are shared as `.rsc` exports. Binary `.backup` files and credentials are not included.
 - **Credentials:** exports do not contain users or passwords. After importing a configuration into your own CHR, log in as `admin` and set your own password.
 
