@@ -1,4 +1,4 @@
-# 2026-12-01 15:23:12 by RouterOS 7.21.5
+# 2026-12-01 21:18:17 by RouterOS 7.21.5
 #
 /interface ethernet
 set [ find default-name=ether1 ] disable-running-check=no
@@ -12,6 +12,15 @@ add name=MGMT
 add name=ISP-POOL ranges=192.168.100.10-192.168.100.200
 /ip dhcp-server
 add address-pool=ISP-POOL interface=ether2 name=ISP-DHCP
+/queue simple
+add disabled=yes dst=192.168.100.254/32 max-limit=256k/256k name=\
+    BRANCH-to-ISP target=192.168.100.253/32
+add disabled=yes max-limit=512k/512k name=ALL-CUSTOMERS target=\
+    192.168.100.253/32,192.168.100.254/32
+add limit-at=128k/128k max-limit=512k/512k name=BRANCH-cir parent=\
+    ALL-CUSTOMERS target=192.168.100.253/32
+add limit-at=384k/384k max-limit=512k/512k name=HQ-cir parent=ALL-CUSTOMERS \
+    target=192.168.100.254/32
 /queue type
 add kind=pcq name=pcq-up pcq-classifier=src-address pcq-rate=128k
 add kind=pcq name=pcq-down pcq-classifier=dst-address pcq-rate=128k

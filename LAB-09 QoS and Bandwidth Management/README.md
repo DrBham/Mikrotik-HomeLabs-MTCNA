@@ -3,7 +3,7 @@
 **The provider router limits and shares customer bandwidth, proven with real speed tests.**
 
 **Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), WinBox 4 · **Evidence:** recorded (2026-12-01)
-**Skills:** simple queues, max-limit, burst, PCQ, bandwidth testing
+**Skills:** simple queues, max-limit, burst, PCQ, destinations, limit-at, parent queues, PCQ queue size, bandwidth testing
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,10 @@ An Internet provider sells plans: 10 Mbps for one customer, 50 Mbps for another.
 | 3 | Limited BRANCH to 256k up / 512k down | 211 / 466 kbps |
 | 4 | Allowed short bursts above the limit | A short jump at the start, then back to about 256k |
 | 5 | Shared 512k between HQ and BRANCH with PCQ | Each customer about 100–128 kbps |
-| 6 | Turned the test server off and saved the configuration | ISP export and backup |
+| 6 | Limited BRANCH only towards one destination | 206 / 220 kbps to the ISP; full speed once the queue no longer matched |
+| 7 | Guaranteed each customer a minimum share | BRANCH about 128k and HQ about 384k when both are busy |
+| 8 | Checked how much traffic a PCQ queue may hold | 50 KiB per customer |
+| 9 | Turned the test server off and saved the configuration | ISP export and backup |
 
 ## 🗺️ Topology
 
@@ -80,6 +83,24 @@ At the start of a transfer the average is low, so the burst speed is allowed. As
 
 A simple queue then uses `pcq-up` for upload and `pcq-down` for download, with an overall Max Limit (512k) above them.
 
+### Destinations
+
+A simple queue can also name a **Dst.** (destination). Then it only counts traffic between the target and that destination; traffic from the same target to anywhere else is not limited by it.
+
+### limit-at and parent queues
+
+**Max Limit** is the ceiling; **Limit At** is the guaranteed floor, also called CIR (Committed Information Rate). Guarantees need a **parent** queue that holds the total: each **child** queue below it always gets its Limit At when the link is busy, and when others are idle it may borrow spare bandwidth up to its own Max Limit.
+
+| Queue | Limit At | Max Limit |
+|---|---|---|
+| `ALL-CUSTOMERS` (parent) | – | 512k |
+| `BRANCH-cir` (child) | 128k | 512k |
+| `HQ-cir` (child) | 384k | 512k |
+
+### PCQ queue size
+
+Each PCQ sub-queue has a waiting area. **Queue Size** is how much one customer's sub-queue may hold (50 KiB); **Total Queue Size** caps all of them together (2,000 KiB). When it is full, new packets are dropped. A bigger waiting area absorbs bursts better but makes packets wait longer.
+
 ### Bandwidth test
 
 **Bandwidth Test** (Tools) sends as much data as possible between two MikroTik routers and reports the speed. One router runs the **BTest Server**; the other runs the test against it. **Tx** is data the testing router sends, **Rx** is what it receives, and **direction `both`** measures both at once.
@@ -102,6 +123,8 @@ A free CHR licence limits each interface to about **1 Mbps**. That is why the ba
    ✅ About 211 / 466 kbps.
 4. Replace it with the PCQ queue `CUSTOMERS` (step 5) and test from HQ and BRANCH together.
    ✅ Each stays near 128 kbps.
+5. Build the parent queue with two children (step 8) and test from both at once.
+   ✅ BRANCH near 128 kbps, HQ near 384 kbps.
 
 **Reset:** remove the test queues and turn the BTest Server off.
 
@@ -190,7 +213,7 @@ Tests from BRANCH and HQ at the same time. Each customer stays near its own 128k
 |---|---|
 | ![BRANCH under PCQ, about 104 / 103 kbps](<BRANCH - Bandwidth Test PCQ.png>) | ![HQ under PCQ, download about 119 kbps](<HQ - Bandwidth Test PCQ.png>) |
 
-### 6. Save the configuration (ISP)
+### 6. Save part A (ISP)
 
 ```routeros
 /tool bandwidth-server set enabled=no
@@ -199,6 +222,80 @@ Tests from BRANCH and HQ at the same time. Each customer stays near its own 128k
 ```
 
 ![ISP export and backup](<ISP - Backup & Export.png>)
+
+### 7. Destinations (ISP)
+
+`CUSTOMERS` is disabled first so it does not limit the test. The new queue limits BRANCH only for traffic to the ISP address.
+
+```routeros
+/queue simple disable [find name=CUSTOMERS]
+/queue simple add name=BRANCH-to-ISP target=192.168.100.253/32 dst=192.168.100.1/32 max-limit=256k/256k
+```
+
+![Queue BRANCH-to-ISP with target .253 and Dst. 192.168.100.1](<ISP - Simple Queue Dst.png>)
+
+BRANCH → `192.168.100.1` now averages **205.5 / 219.9 kbps**.
+
+![Test towards the destination, about 206 / 220 kbps](<BRANCH - Bandwidth Test Dst.png>)
+
+After the queue was edited so that it no longer matched BRANCH's traffic to the ISP, the same test ran at **990.5 / 991.6 kbps**: traffic that does not match the target and destination is not limited.
+
+![Test after the queue stopped matching, about 1 Mbps](<BRANCH - Bandwidth Test Dst Not Matched.png>)
+
+### 8. limit-at with a parent queue (ISP)
+
+WinBox: **Simple Queues → New** for the parent, then two children with **Limit At** and **Parent** on the **Advanced** tab.
+
+```routeros
+/queue simple disable [find name=BRANCH-to-ISP]
+/queue simple add name=ALL-CUSTOMERS target=192.168.100.253/32,192.168.100.254/32 max-limit=512k/512k
+/queue simple add name=BRANCH-cir parent=ALL-CUSTOMERS target=192.168.100.253/32 \
+    limit-at=128k/128k max-limit=512k/512k
+/queue simple add name=HQ-cir parent=ALL-CUSTOMERS target=192.168.100.254/32 \
+    limit-at=384k/384k max-limit=512k/512k
+```
+
+| `BRANCH-cir`: Limit At 128k, parent | `HQ-cir`: Limit At 384k, parent |
+|---|---|
+| ![BRANCH-cir with limit-at 128k under ALL-CUSTOMERS](<ISP - Simple Queue BRANCH-cir Limit-At.png>) | ![HQ-cir with limit-at 384k under ALL-CUSTOMERS](<ISP - Simple Queue HQ-cir Limit-At.png>) |
+
+![Simple queue list with the parent ALL-CUSTOMERS and its two children](<ISP - Simple Queue Parent.png>)
+
+BRANCH alone borrows HQ's unused share: **440.2 / 451.4 kbps**, near the 512k ceiling.
+
+![BRANCH alone, about 440 / 451 kbps](<BRANCH - Bandwidth Test Limit-At Alone.png>)
+
+With both testing at once, each falls back to its guarantee (10-second averages):
+
+| BRANCH: 126.8 / 112.6 kbps | HQ: 346.8 / 366.4 kbps |
+|---|---|
+| ![BRANCH while HQ also tests, about 128k](<BRANCH - Bandwidth Test Limit-At Shared.png>) | ![HQ while BRANCH also tests, about 384k](<HQ - Bandwidth Test Limit-At Shared.png>) |
+
+### 9. PCQ queue size (ISP)
+
+WinBox: **Queues → Queue Types**, column **Queue Size (KiB)**.
+
+```routeros
+/queue type print detail where name~"pcq-"
+```
+
+![Queue Types with Queue Size 50 KiB for pcq-up and pcq-down](<ISP - Queue Types Size.png>)
+
+`pcq-up` and `pcq-down` keep the default 50 KiB per sub-queue.
+
+### 10. Keep the test queues as reference and save (ISP)
+
+The part B queues stay in the configuration as examples but are switched off: `BRANCH-to-ISP` and the parent `ALL-CUSTOMERS` are disabled, with `BRANCH-cir` and `HQ-cir` kept under that disabled parent. `CUSTOMERS` (PCQ) is the active queue again, and the speed-test server is turned off.
+
+```routeros
+/queue simple disable [find name=ALL-CUSTOMERS]
+/queue simple enable [find name=CUSTOMERS]
+/tool bandwidth-server set enabled=no
+/export file=LAB-09-ISP
+/system backup save name=LAB-09-ISP
+```
+
+![ISP export and backup after part B](<ISP - Backup & Export Part B.png>)
 
 ## 📊 Results
 
@@ -211,6 +308,10 @@ All results are `recorded`: screenshots and exports from the lab run on 2026-12-
 | Burst | 256k, burst 512k, threshold 192k, 16 s | Peak about 480k, then 212.1 / 239.0 kbps |
 | PCQ, BRANCH | 128k per address, 512k total | 104.1 / 103.4 kbps |
 | PCQ, HQ (same time) | 128k per address, 512k total | Download 119.4 kbps |
+| Destination, BRANCH → ISP | 256k, Dst. `192.168.100.1` | 205.5 / 219.9 kbps |
+| Destination no longer matching | Same queue, edited | 990.5 / 991.6 kbps |
+| limit-at, BRANCH alone | 128k guaranteed, 512k max | 440.2 / 451.4 kbps |
+| limit-at, both at once | BRANCH 128k / HQ 384k guaranteed | BRANCH 126.8 / 112.6, HQ 346.8 / 366.4 kbps (10 s average) |
 
 Measured rates stay a little under each limit, most likely because the limit counts whole packets including headers while the test reports the data it moved.
 
@@ -221,13 +322,15 @@ Measured rates stay a little under each limit, most likely because the limit cou
 | Baseline only about 1 Mbps | Free CHR licence limit per interface | Keep test limits well below 1 Mbps |
 | Would a queue on the ISP limit traffic started by BRANCH itself? | Unclear before testing | Tested in step 3: the queue limits it, so no extra client machine was needed |
 | A typo created an extra queue type `pcq-uo` | Name typed wrong | Removed it; only `pcq-up` and `pcq-down` remain in the export |
+| Bandwidth Test shows `can't connect` | The BTest Server on the ISP was still off from part A | Turn on **Tools → BTest Server** before testing |
 | A screenshot showed the test password | The Password field is part of the Bandwidth Test window | Field hidden before publishing; capture only the results area |
+
+![Bandwidth Test stopped with can't connect while the BTest Server was off](<BRANCH - Bandwidth Test Cant Connect.png>)
 
 ## ⚠️ Limitations
 
 - The free CHR licence caps each interface at about 1 Mbps, so all limits are below 1 Mbps.
 - The queues shape traffic that HQ and BRANCH generate themselves (Bandwidth Test); no separate client machine was used.
-- Part B (destinations, limit-at, PCQ queue size) is still planned.
 
 ## 💡 Lessons learned
 
@@ -236,6 +339,8 @@ Measured rates stay a little under each limit, most likely because the limit cou
 - PCQ shares one limit fairly between many users without writing one queue per user.
 - Queue order matters: traffic is counted in the first simple queue that matches.
 - Always measure a baseline first, otherwise a limit cannot be told apart from a licence or hardware ceiling.
+- Dst. narrows a queue to one destination; traffic elsewhere is not affected.
+- Limit At guarantees a share only under a parent queue; idle shares are lent to the others.
 
 ## 📖 Glossary
 
@@ -250,62 +355,17 @@ Measured rates stay a little under each limit, most likely because the limit cou
 | **IP address, `/32`** | The address of one device; `/32` means exactly that one address. |
 | **TCP** | The protocol used for the test; it slows down by itself when packets are dropped. |
 | **CPU load** | How busy the router's processor is during the test. |
+| **Parent / child queue** | A queue that holds a total (parent) and the queues that share it (children). |
+| **CIR** | Committed Information Rate: the guaranteed minimum speed (Limit At). |
+| **KiB** | Kibibyte, 1,024 bytes; used for queue sizes. |
+| **BTest Server** | The RouterOS service that answers Bandwidth Test requests. |
 | **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration; backup is a binary copy for restoring the same router. |
-
-## 🛣️ Roadmap: Part B (planned)
-
-The MTCNA outline (2026) also lists **Destinations**, **limit-at** and **PCQ queue size** for simple queues. These steps add them on the same ISP router.
-
-### B1. Destinations
-
-A queue with a **Dst.** value only counts traffic between the target and that destination. Traffic to anywhere else passes without this limit.
-
-```routeros
-/queue simple add name=BRANCH-to-ISP target=192.168.100.253/32 dst=192.168.100.1/32 \
-    max-limit=256k/256k place-before=[find name=CUSTOMERS]
-```
-
-Test from BRANCH to `192.168.100.1` (limited to 256k), then disable the queue and compare.
-
-### B2. limit-at: a guaranteed minimum
-
-**Max Limit** is the ceiling; **limit-at** is the guaranteed floor. Under a parent queue, each child always gets its limit-at, and spare bandwidth is shared up to its max-limit.
-
-```routeros
-/queue simple disable [find name=CUSTOMERS]
-/queue simple add name=ALL-CUSTOMERS target=192.168.100.253/32,192.168.100.254/32 max-limit=512k/512k
-/queue simple add name=BRANCH-cir parent=ALL-CUSTOMERS target=192.168.100.253/32 \
-    limit-at=128k/128k max-limit=512k/512k
-/queue simple add name=HQ-cir parent=ALL-CUSTOMERS target=192.168.100.254/32 \
-    limit-at=384k/384k max-limit=512k/512k
-```
-
-Run the test from BRANCH alone (it may use up to 512k), then from both at once (BRANCH near 128k, HQ near 384k).
-
-### B3. PCQ queue size
-
-**Queue Size** (`pcq-limit`) is how much data one sub-queue may hold before packets are dropped; **Total Queue Size** (`pcq-total-limit`) caps all sub-queues together. Bigger queues absorb bursts but add delay.
-
-```routeros
-/queue type set [find name=pcq-up] pcq-limit=50KiB pcq-total-limit=2000KiB
-/queue type print detail where name~"pcq-"
-```
-
-### Part B evidence
-
-| File name | Shows |
-|---|---|
-| `ISP - Simple Queue Dst.png` | Queue with Dst. `192.168.100.1` |
-| `BRANCH - Bandwidth Test Dst.png` | Test limited only towards the destination |
-| `ISP - Simple Queue Parent.png` | Parent `ALL-CUSTOMERS` with two children |
-| `BRANCH - Bandwidth Test Limit-At.png` / `HQ - Bandwidth Test Limit-At.png` | Shares when both test at once |
-| `ISP - Queue Type Size.png` | PCQ queue size settings |
 
 ## 🗂️ Files
 
 | File | Content |
 |---|---|
-| [LAB-09-ISP.rsc](LAB-09-ISP.rsc) | CHR-ISP-1 export with the PCQ queue |
+| [LAB-09-ISP.rsc](LAB-09-ISP.rsc) | CHR-ISP-1 export after part B: `CUSTOMERS` (PCQ) active, part B queues kept but disabled |
 | `*.png` | Configuration and test screenshots |
 
 ## ⬅️ Back to index

@@ -39,7 +39,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 06 | [Routing Fundamental](LAB-06%20Routing%20Fundamental/) | Static routes between two sites, NAT exemption, DNS, hardening | ✅ Done | recorded |
 | 07 | [Bridging and ARP](LAB-07%20Bridging%20and%20ARP/) | Bridge ports, MAC learning, ARP `reply-only`, static ARP | ✅ Done | recorded |
 | 08 | [RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Users and groups, NTP, scheduled backup, restore | ✅ Done | recorded |
-| 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ (part B planned) | ✅ Done | recorded |
+| 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ, destinations, limit-at | ✅ Done | recorded |
 | 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | 🔜 Planned | traced |
 | 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP VPN, IP Cloud, Back to Home, distance, ECMP | 🔜 Planned | traced |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | 🔜 Planned | traced |
@@ -67,7 +67,7 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
 | | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | 🔜 LAB-10 |
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
-| | Destinations, limit-at, PCQ queue size | 🔜 LAB-09 part B |
+| | Destinations, limit-at, PCQ queue size | ✅ LAB-09 |
 | 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN, IP Cloud, Back to Home | 🔜 LAB-11 |
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
 | | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | 🔜 LAB-12 |
