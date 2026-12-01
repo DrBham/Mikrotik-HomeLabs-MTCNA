@@ -6,8 +6,8 @@
 
 ![RouterOS](https://img.shields.io/badge/MikroTik-RouterOS%207.21.5-2563eb?style=flat-square)
 ![GNS3](https://img.shields.io/badge/GNS3-2.2.61-0f766e?style=flat-square)
-![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--09-16a34a?style=flat-square)
-![Planned](https://img.shields.io/badge/Planned-LAB--10%20to%20LAB--14-ca8a04?style=flat-square)
+![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--10-16a34a?style=flat-square)
+![Planned](https://img.shields.io/badge/Planned-LAB--11%20to%20LAB--14-ca8a04?style=flat-square)
 
 </div>
 
@@ -40,7 +40,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 07 | [Bridging and ARP](LAB-07%20Bridging%20and%20ARP/) | Bridge ports, MAC learning, ARP `reply-only`, static ARP | ✅ Done | recorded |
 | 08 | [RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Users and groups, NTP, scheduled backup, restore | ✅ Done | recorded |
 | 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ, destinations, limit-at | ✅ Done | recorded |
-| 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | 🔜 Planned | traced |
+| 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | ✅ Done | recorded |
 | 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP VPN, IP Cloud, Back to Home, distance, ECMP | 🔜 Planned | traced |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | 🔜 Planned | traced |
 | 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, client isolation | 🔜 Planned | traced |
@@ -65,7 +65,7 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | | Administrative distance, longest prefix match, ECMP | 🔜 LAB-11 |
 | 5. Wireless | 802.11 concepts, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | 🔜 LAB-13 |
 | 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
-| | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | 🔜 LAB-10 |
+| | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | ✅ LAB-10 |
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
 | | Destinations, limit-at, PCQ queue size | ✅ LAB-09 |
 | 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN, IP Cloud, Back to Home | 🔜 LAB-11 |
