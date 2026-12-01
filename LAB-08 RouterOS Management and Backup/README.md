@@ -1,9 +1,13 @@
 # LAB-08 — RouterOS Management and Backup
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), WinBox 4
+**Read-only users, synchronized clocks, daily backups, and a restore that proves the backups work.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), WinBox 4 · **Evidence:** recorded (2026-11-30)
 **Skills:** users and groups, management services, clock and NTP, packages, scripts and scheduler, backup vs export, reset and restore
 
-## In plain words
+![Lab topology: ISP, HQ with PC1 and PC3, BRANCH with PC2](<Topology.png>)
+
+## 📝 Plain summary
 
 A router that works is not yet a router that is well managed. This lab adds the daily housekeeping of a small office: a read-only account for monitoring staff, the same correct time on every router, an automatic daily backup, and a proof that a backup can bring a router back after it has been wiped.
 
@@ -18,7 +22,11 @@ A router that works is not yet a router that is well managed. This lab adds the 
 | 7 | Tested restoring from a binary backup | A test change disappeared after the restore |
 | 8 | Rebuilt HQ from the automatic backup | Full configuration and users back |
 
-## Theory
+## 🗺️ Topology
+
+No new devices or cables. The lab runs on the LAB-07 network: ISP, HQ with its bridged LAN (PC1 and PC3), and BRANCH with PC2. All management is done over each router's `ether1`.
+
+## 📚 Theory
 
 ### Users, groups and policies
 
@@ -56,7 +64,6 @@ RouterOS is installed as a **package**. Its version and the hardware architectur
 > [!NOTE]
 > Scripts and the scheduler are not part of the MTCNA course outline (2026). They are kept here because they automate the backups that the outline does cover.
 
-
 A **script** is a saved list of commands. The **scheduler** runs a script at a set time and repeats it after an **interval**. An interval of `00:00:00` means "run once", so a daily job needs `1d 00:00:00`.
 
 ### Backup vs export
@@ -82,32 +89,22 @@ A **script** is a saved list of commands. The **scheduler** runs a script at a s
 
 A `.rsc` file runs line by line and **stops at the first error**. Every line after it is skipped, so the Log must always be checked after an import.
 
-### Glossary
+## 🚀 Rebuild and verify
 
-| Term | Meaning |
-|---|---|
-| **Router** | A device that connects networks and forwards traffic between them. |
-| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
-| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
-| **WinBox** | MikroTik's graphical tool for configuring a router. |
-| **CLI / Terminal** | Configuring the router by typing commands. |
-| **IP address** | The address of a device in a network, for example `192.168.10.1`. |
-| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
-| **LAN / WAN** | LAN is the office network behind the router; WAN is the link towards the provider. |
-| **DHCP client** | Lets an interface get its IP address automatically (HQ's WAN `ether3`). |
-| **Bridge (`bridge-lan`)** | A software switch that joins several router ports into one LAN (built in LAB-07). |
-| **Firewall rule** | An allow or drop decision for matching traffic. |
-| **Log** | The router's diary of events and errors. |
-| **Reboot** | Restarting the router. |
-| **KiB / MiB** | Units of size: 1 KiB = 1,024 bytes, 1 MiB = 1,024 KiB. |
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-## Topology
+**You need:** the LAB-07 setup.
 
-No new devices or cables. The lab runs on the LAB-07 network: ISP, HQ with its bridged LAN (PC1 and PC3), and BRANCH with PC2. All management is done over each router's `ether1`.
+1. Run steps 1–3 below (user group `noc`, services check, clock and NTP).
+   ✅ `noc` is refused with `not enough permissions`; NTP clients on HQ and BRANCH show `synchronized`.
+2. Run step 5 (backup script and scheduler).
+   ✅ **Files** lists `auto-backup.backup` and `auto-export.rsc`; **Next Run** shows the next 02:00.
+3. Run step 7 (backup, test change, restore).
+   ✅ After the reboot the test address is gone.
 
-![Lab topology: ISP, HQ with PC1 and PC3, BRANCH with PC2](<Topology.png>)
+**Reset:** `/system backup load name=auto-backup`.
 
-## Steps
+## 🔧 Configuration
 
 The configuration was done in WinBox. Each step lists the WinBox path, the equivalent CLI, and a screenshot of the result.
 
@@ -258,7 +255,9 @@ The scheduler, created after that backup, was added again (step 5).
 
 ![HQ export and backup](<HQ - Backup & Export.png>)
 
-## Results
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-11-30.
 
 | Test | Result |
 |---|---|
@@ -270,7 +269,7 @@ The scheduler, created after that backup, was added again (step 5).
 | Rebuild from `.rsc` after reset | Stopped at the DHCP client line; partial configuration only |
 | Restore from `.backup` | Test change removed; HQ fully recovered with users |
 
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 | Symptom | Cause | Solution |
 |---|---|---|
@@ -280,7 +279,13 @@ The scheduler, created after that backup, was added again (step 5).
 | Scheduler would run only once | Interval left at `00:00:00` | Set the interval to `1d 00:00:00`; **Next Run** shows the following day |
 | No `ping` policy for the user group | RouterOS 7 has no separate `ping` policy | Use `test`, which covers ping and traceroute |
 
-## Lessons learned
+## ⚠️ Limitations
+
+- The built-in `admin` account stays enabled on purpose: others rebuild this lab on their own PCs.
+- RouterOS was not upgraded: the lab has no real Internet upstream (7.25.2 was offered).
+- Rebuilding HQ from a `.rsc` export after a reset stopped at the first failing line; the full recovery used a `.backup`.
+
+## 💡 Lessons learned
 
 - A read-only account is the safe default for anyone who only needs to look.
 - An NTP server without an upstream source must be told to trust its own clock.
@@ -288,7 +293,26 @@ The scheduler, created after that backup, was added again (step 5).
 - A text export is good for reading and rebuilding, but it does not carry users and an import stops at the first error.
 - A backup is only proven once it has been restored.
 
-## Files
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **CLI / Terminal** | Configuring the router by typing commands. |
+| **IP address** | The address of a device in a network, for example `192.168.10.1`. |
+| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
+| **LAN / WAN** | LAN is the office network behind the router; WAN is the link towards the provider. |
+| **DHCP client** | Lets an interface get its IP address automatically (HQ's WAN `ether3`). |
+| **Bridge (`bridge-lan`)** | A software switch that joins several router ports into one LAN (built in LAB-07). |
+| **Firewall rule** | An allow or drop decision for matching traffic. |
+| **Log** | The router's diary of events and errors. |
+| **Reboot** | Restarting the router. |
+| **KiB / MiB** | Units of size: 1 KiB = 1,024 bytes, 1 MiB = 1,024 KiB. |
+
+## 🗂️ Files
 
 | File | Content |
 |---|---|
@@ -296,4 +320,6 @@ The scheduler, created after that backup, was added again (step 5).
 | [auto-export.rsc](auto-export.rsc) | Export written by the backup script |
 | `*.png` | Configuration and test screenshots |
 
-Previous: [LAB-07](../LAB-07%20Bridging%20and%20ARP/) · Next: [LAB-09 — QoS and Bandwidth Management](../LAB-09%20QoS%20and%20Bandwidth%20Management/)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-07](../LAB-07%20Bridging%20and%20ARP/) · Next: [LAB-09 — QoS and Bandwidth Management](../LAB-09%20QoS%20and%20Bandwidth%20Management/)

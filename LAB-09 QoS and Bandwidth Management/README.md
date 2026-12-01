@@ -1,9 +1,24 @@
 # LAB-09 — QoS and Bandwidth Management
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), WinBox 4
+**The provider router limits and shares customer bandwidth, proven with real speed tests.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), WinBox 4 · **Evidence:** recorded (2026-12-01)
 **Skills:** simple queues, max-limit, burst, PCQ, bandwidth testing
 
-## In plain words
+```mermaid
+flowchart LR
+    B[BRANCH 192.168.100.253] --> S[Switch1]
+    H[HQ 192.168.100.254] --> S
+    S --> I[ISP 192.168.100.1<br/>queues + BTest Server]
+    classDef cust fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    classDef isp fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class B,H cust
+    class I isp
+```
+
+HQ and BRANCH are the customers; the queues and the speed-test server run on the ISP.
+
+## 📝 Plain summary
 
 An Internet provider sells plans: 10 Mbps for one customer, 50 Mbps for another. This lab makes the lab's ISP router act like that provider. It limits how fast its two customers, HQ and BRANCH, may send and receive, and every limit is proven with a real speed test.
 
@@ -16,7 +31,11 @@ An Internet provider sells plans: 10 Mbps for one customer, 50 Mbps for another.
 | 5 | Shared 512k between HQ and BRANCH with PCQ | Each customer about 100–128 kbps |
 | 6 | Turned the test server off and saved the configuration | ISP export and backup |
 
-## Theory
+## 🗺️ Topology
+
+No new devices. HQ (`192.168.100.254`) and BRANCH (`192.168.100.253`) are the customers of the ISP (`192.168.100.1`) on the transit network. The queues run on the ISP, and the speed tests are started on HQ and BRANCH.
+
+## 📚 Theory
 
 ### Bandwidth and kbps
 
@@ -69,32 +88,24 @@ A simple queue then uses `pcq-up` for upload and `pcq-down` for download, with a
 
 A free CHR licence limits each interface to about **1 Mbps**. That is why the baseline stops near 1,000 kbps and why every limit in this lab is set well below 1 Mbps.
 
-### Glossary
+## 🚀 Rebuild and verify
 
-| Term | Meaning |
-|---|---|
-| **Router** | A device that connects networks and forwards traffic between them. |
-| **ISP** | Internet Service Provider; here a CHR router that plays the provider. |
-| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
-| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
-| **WinBox** | MikroTik's graphical tool for configuring a router. |
-| **CLI** | Configuring the router by typing commands. |
-| **IP address, `/32`** | The address of one device; `/32` means exactly that one address. |
-| **TCP** | The protocol used for the test; it slows down by itself when packets are dropped. |
-| **CPU load** | How busy the router's processor is during the test. |
-| **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration; backup is a binary copy for restoring the same router. |
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-## Topology
+**You need:** the LAB-08 setup and the admin login of the ISP router.
 
-No new devices. HQ (`192.168.100.254`) and BRANCH (`192.168.100.253`) are the customers of the ISP (`192.168.100.1`) on the transit network. The queues run on the ISP, and the speed tests are started on HQ and BRANCH.
+1. On the ISP, turn on **Tools → BTest Server**.
+   ✅ Enabled and Authenticate ticked.
+2. On BRANCH, run **Tools → Bandwidth Test** to `192.168.100.1`, `tcp`, `both`.
+   ✅ About 1 Mbps each way (free CHR licence ceiling).
+3. On the ISP, add `BRANCH-plan` (step 3) and test again.
+   ✅ About 211 / 466 kbps.
+4. Replace it with the PCQ queue `CUSTOMERS` (step 5) and test from HQ and BRANCH together.
+   ✅ Each stays near 128 kbps.
 
-```text
-BRANCH  192.168.100.253 ──┐
-                          ├── Switch1 ── ISP 192.168.100.1  (queues + BTest Server)
-HQ      192.168.100.254 ──┘
-```
+**Reset:** remove the test queues and turn the BTest Server off.
 
-## Steps
+## 🔧 Configuration
 
 The configuration was done in WinBox. Each step lists the WinBox path, the equivalent CLI, and a screenshot of the result.
 
@@ -189,7 +200,9 @@ Tests from BRANCH and HQ at the same time. Each customer stays near its own 128k
 
 ![ISP export and backup](<ISP - Backup & Export.png>)
 
-## Results
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-12-01.
 
 | Test | Setting | Measured (total average) |
 |---|---|---|
@@ -201,7 +214,7 @@ Tests from BRANCH and HQ at the same time. Each customer stays near its own 128k
 
 Measured rates stay a little under each limit, most likely because the limit counts whole packets including headers while the test reports the data it moved.
 
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 | Symptom | Cause | Solution |
 |---|---|---|
@@ -210,7 +223,13 @@ Measured rates stay a little under each limit, most likely because the limit cou
 | A typo created an extra queue type `pcq-uo` | Name typed wrong | Removed it; only `pcq-up` and `pcq-down` remain in the export |
 | A screenshot showed the test password | The Password field is part of the Bandwidth Test window | Field hidden before publishing; capture only the results area |
 
-## Lessons learned
+## ⚠️ Limitations
+
+- The free CHR licence caps each interface at about 1 Mbps, so all limits are below 1 Mbps.
+- The queues shape traffic that HQ and BRANCH generate themselves (Bandwidth Test); no separate client machine was used.
+- Part B (destinations, limit-at, PCQ queue size) is still planned.
+
+## 💡 Lessons learned
 
 - Max Limit is written from the target's point of view: upload first, download second.
 - Burst gives short tasks a speed boost without raising the long-term limit.
@@ -218,7 +237,22 @@ Measured rates stay a little under each limit, most likely because the limit cou
 - Queue order matters: traffic is counted in the first simple queue that matches.
 - Always measure a baseline first, otherwise a limit cannot be told apart from a licence or hardware ceiling.
 
-## Part B — planned (not yet performed)
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **ISP** | Internet Service Provider; here a CHR router that plays the provider. |
+| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **CLI** | Configuring the router by typing commands. |
+| **IP address, `/32`** | The address of one device; `/32` means exactly that one address. |
+| **TCP** | The protocol used for the test; it slows down by itself when packets are dropped. |
+| **CPU load** | How busy the router's processor is during the test. |
+| **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration; backup is a binary copy for restoring the same router. |
+
+## 🛣️ Roadmap: Part B (planned)
 
 The MTCNA outline (2026) also lists **Destinations**, **limit-at** and **PCQ queue size** for simple queues. These steps add them on the same ISP router.
 
@@ -267,11 +301,13 @@ Run the test from BRANCH alone (it may use up to 512k), then from both at once (
 | `BRANCH - Bandwidth Test Limit-At.png` / `HQ - Bandwidth Test Limit-At.png` | Shares when both test at once |
 | `ISP - Queue Type Size.png` | PCQ queue size settings |
 
-## Files
+## 🗂️ Files
 
 | File | Content |
 |---|---|
 | [LAB-09-ISP.rsc](LAB-09-ISP.rsc) | CHR-ISP-1 export with the PCQ queue |
 | `*.png` | Configuration and test screenshots |
 
-Previous: [LAB-08](../LAB-08%20RouterOS%20Management%20and%20Backup/) · Next: [LAB-10 — Advanced Firewall and Port Forwarding](../LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-08](../LAB-08%20RouterOS%20Management%20and%20Backup/) · Next: [LAB-10 — Advanced Firewall and Port Forwarding](../LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/)

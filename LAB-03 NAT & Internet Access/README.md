@@ -1,9 +1,13 @@
 # LAB-03 — NAT & Internet Access
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
+**One NAT rule lets office PCs with private addresses reach the provider.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), VPCS, WinBox · **Evidence:** recorded (2026-08-22)
 **Skills:** source NAT, masquerade, NAT counters, connection tracking, routing vs NAT
 
-## In plain words
+![LAB-03 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
+
+## 📝 Plain summary
 
 Office computers use private addresses that the Internet does not route. Before their traffic leaves the office, the router swaps the private sender address for its own WAN address and swaps it back on the replies. This is called NAT. This lab adds that one rule and proves that PC1 can now reach the provider.
 
@@ -14,7 +18,30 @@ Office computers use private addresses that the Internet does not route. Before 
 | 3 | Checked the rule counter and connection table | Counter rose; connections show the NAT flag |
 | 4 | Tested an outside address that no longer exists | `Destination network unreachable`, as expected |
 
-## Theory
+## 🗺️ Topology
+
+In LAB-02 only the HQ router could reach the ISP. LAB-03 lets the LAN client PC1 reach the ISP too by adding one **source NAT (masquerade)** rule on the HQ WAN port. Connection tracking and rule counters prove that PC1's traffic is translated.
+
+> [!NOTE]
+> The ISP has no real upstream, so "Internet access" here means reaching the simulated ISP at `192.168.100.1`.
+
+### Addressing
+
+| Device | Interface | Address | Role |
+|---|---|---|---|
+| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | ISP side of the WAN |
+| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
+| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | LAN gateway |
+| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (DHCP lease) | WAN |
+| PC1 | Ethernet | `192.168.10.10/24`, gateway `192.168.10.1` | LAN client |
+
+```routeros
+/ip address print
+```
+
+![HQ IP addresses](<IP Address.png>)
+
+## 📚 Theory
 
 ### Private addresses
 
@@ -41,48 +68,22 @@ Routing decides **where** a packet goes; NAT only changes its **addresses**. The
 
 Every NAT and firewall rule counts the packets and bytes it matched. A counter that rises while PC1 pings proves the rule is used. A counter at zero is only a problem for traffic that should match: PC1 → `192.168.10.1` never leaves `ether3`, so it does not.
 
-### Glossary
+## 🚀 Rebuild and verify
 
-| Term | Meaning |
-|---|---|
-| **Router** | A device that connects networks and forwards traffic between them. |
-| **ISP** | Internet Service Provider; here a CHR router playing that role. |
-| **LAN / WAN** | The office network / the link towards the provider. |
-| **IP address** | A device's address in a network, for example `192.168.10.10`. |
-| **Interface, `etherX`** | A network port on the router. |
-| **Default route** | The route used for every destination with no more specific route. |
-| **Ping, TTL** | A test message; TTL is a hop counter that each router lowers by one, so `ttl=63` means one router on the path. |
-| **ARP** | How a device finds the hardware (MAC) address that belongs to an IP address. |
-| **VPCS** | A very small simulated PC in GNS3. |
-| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
-| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-## Topology
+**You need:** the LAB-02 setup.
 
-In LAB-02 only the HQ router could reach the ISP. LAB-03 lets the LAN client PC1 reach the ISP too by adding one **source NAT (masquerade)** rule on the HQ WAN port. Connection tracking and rule counters prove that PC1's traffic is translated.
+1. On HQ, run `/ip firewall nat add chain=srcnat action=masquerade out-interface=ether3`.
+   ✅ `/ip firewall nat print` lists the masquerade rule.
+2. On PC1, run `ping 192.168.100.1`.
+   ✅ Replies with `ttl=63`.
+3. On HQ, run `/ip firewall nat print stats` while PC1 pings.
+   ✅ The packet counter of the rule rises.
 
-![LAB-03 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
+**Reset:** `/ip firewall nat remove [find action=masquerade]`.
 
-> [!NOTE]
-> The ISP has no real upstream, so "Internet access" here means reaching the simulated ISP at `192.168.100.1`.
-
-### Addressing
-
-| Device | Interface | Address | Role |
-|---|---|---|---|
-| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | ISP side of the WAN |
-| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
-| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | LAN gateway |
-| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (DHCP lease) | WAN |
-| PC1 | Ethernet | `192.168.10.10/24`, gateway `192.168.10.1` | LAN client |
-
-```routeros
-/ip address print
-```
-
-![HQ IP addresses](<IP Address.png>)
-
-## Configuration
+## 🔧 Configuration
 
 ### 1. Masquerade rule
 
@@ -118,7 +119,18 @@ The default route from the LAB-02 DHCP client still decides where packets go. NA
 | NAT | Rewrites PC1's source address on the way out of `ether3` |
 | Connection tracking | Remembers each flow so replies are translated back to PC1 |
 
-## Verification
+### 3. Backup and export
+
+```routeros
+/export file=LAB-03
+/system backup save name=LAB-03
+```
+
+![HQ export and backup](<HQ Backup & Export.png>)
+
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-08-22.
 
 | Test | Result |
 |---|---|
@@ -144,16 +156,7 @@ PC1> ping 192.168.100.1
 
 A NAT counter of 0 does not always mean NAT is broken. Traffic that never leaves `ether3`, such as PC1 → `192.168.10.1`, should not match the rule.
 
-## Backup and export
-
-```routeros
-/export file=LAB-03
-/system backup save name=LAB-03
-```
-
-![HQ export and backup](<HQ Backup & Export.png>)
-
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 **PC1 could not reach its own gateway (`Host unreachable`).**
 Evidence: PC1 showed `0.0.0.0/0`, both ARP tables were empty, `ether2` was `link-ok`, and the GNS3 cabling was correct.
@@ -161,17 +164,40 @@ Cause: VPCS lost its IP setting after a restart. Restarting GNS3 and setting the
 
 Check order used: link → interface → IP → ARP → route → NAT.
 
-## Lessons learned
+## ⚠️ Limitations
+
+- "Internet access" means reaching the simulated ISP; there is no public Internet in the lab.
+- The counter values (5 → 10 packets) come from the lab notes; the connection table screenshot shows the translated flows.
+
+## 💡 Lessons learned
 
 - `srcnat` changes the source, never the destination.
 - Routing decides where a packet goes; NAT only changes its addresses.
 - Read NAT counters together with the traffic that should match the rule.
 
-## Files
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **LAN / WAN** | The office network / the link towards the provider. |
+| **IP address** | A device's address in a network, for example `192.168.10.10`. |
+| **Interface, `etherX`** | A network port on the router. |
+| **Default route** | The route used for every destination with no more specific route. |
+| **Ping, TTL** | A test message; TTL is a hop counter that each router lowers by one, so `ttl=63` means one router on the path. |
+| **ARP** | How a device finds the hardware (MAC) address that belongs to an IP address. |
+| **VPCS** | A very small simulated PC in GNS3. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## 🗂️ Files
 
 | File | Content |
 |---|---|
 | [LAB-03.rsc](LAB-03.rsc) | CHR-HQ-1 export |
 | `*.png` | Topology, addressing, routing, NAT, connection tracking, test, and backup screenshots |
 
-Previous: [LAB-02](../LAB-02%20WAN%20%26%20DHCP%20Client/) · Next: [LAB-04 — Firewall Fundamental](../LAB-04%20Firewall%20Fundamental/)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-02](../LAB-02%20WAN%20%26%20DHCP%20Client/) · Next: [LAB-04 — Firewall Fundamental](../LAB-04%20Firewall%20Fundamental/)

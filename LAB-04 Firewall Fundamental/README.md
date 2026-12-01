@@ -1,9 +1,13 @@
 # LAB-04 — Firewall Fundamental
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
+**A stateful firewall that lets replies and needed traffic through and drops everything else.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), VPCS, WinBox · **Evidence:** recorded (2026-08-23)
 **Skills:** stateful filtering, `input`/`forward`/`output` chains, connection states, rule order
 
-## In plain words
+![LAB-04 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
+
+## 📝 Plain summary
 
 A router without a firewall lets anyone try to log in to it and lets any traffic pass through it. This lab adds a basic firewall to the office router: it lets replies through, lets the office reach the provider, lets the administrator manage the router, and blocks everything else.
 
@@ -15,7 +19,30 @@ A router without a firewall lets anyone try to log in to it and lets any traffic
 | 4 | Dropped every other new connection | Rules 5 and 8 |
 | 5 | Tested that the network still works | Office, provider, management and NAT all still work |
 
-## Theory
+## 🗺️ Topology
+
+Until LAB-03 the HQ router accepted everything. LAB-04 adds a basic **stateful firewall**: replies to existing connections pass, the LAN may start connections toward the WAN, the management network may reach the router, and every other new connection is dropped. LAN, WAN, management, and NAT from the earlier labs keep working.
+
+### Addressing
+
+| Device | Interface | Address | Role |
+|---|---|---|---|
+| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | ISP side of the WAN |
+| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
+| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | LAN gateway |
+| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (DHCP lease) | WAN |
+| PC1 | Ethernet | `192.168.10.10/24`, gateway `192.168.10.1` | LAN client |
+
+```routeros
+/ip address print
+/ip route print
+```
+
+| HQ addresses | HQ routes |
+|---|---|
+| ![HQ IP addresses](<IP Address.png>) | ![HQ routing table](<Routing Table.png>) |
+
+## 📚 Theory
 
 ### Firewall and packet filtering
 
@@ -58,49 +85,23 @@ The last rule of each chain drops every `new` connection that no rule above allo
 
 **Safe Mode** undoes all changes if the session to the router is lost, for example when a new rule blocks the administrator. It is the usual safety net when editing a firewall.
 
-### Glossary
+## 🚀 Rebuild and verify
 
-| Term | Meaning |
-|---|---|
-| **Router** | A device that connects networks and forwards traffic between them. |
-| **LAN / WAN** | The office network / the link towards the provider. |
-| **ISP** | Internet Service Provider; here a CHR router playing that role. |
-| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
-| **IP address, `/24`** | A device's address; `/24` means the first three numbers name the network. |
-| **Interface, `etherX`** | A network port on the router. |
-| **ICMP, ping** | The protocol behind ping, a test message that asks another device to answer. |
-| **NAT, masquerade** | Changing the sender address on the way out (from LAB-03). |
-| **Counter** | Number of packets and bytes a rule has matched. |
-| **DHCP client, `bound`** | Automatic address on the WAN; `bound` means it received one. |
-| **WinBox** | MikroTik's graphical tool for configuring a router. |
-| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-## Topology
+**You need:** the LAB-03 setup and a WinBox session from the management network.
 
-Until LAB-03 the HQ router accepted everything. LAB-04 adds a basic **stateful firewall**: replies to existing connections pass, the LAN may start connections toward the WAN, the management network may reach the router, and every other new connection is dropped. LAN, WAN, management, and NAT from the earlier labs keep working.
+1. Turn on **Safe Mode** (`Ctrl+X` in the terminal).
+   ✅ The prompt shows `<SAFE>`.
+2. Paste the nine rules from **Configuration**.
+   ✅ `/ip firewall filter print` lists rules 0–8 in that order, and WinBox stays connected.
+3. On PC1, ping `192.168.10.1` and `192.168.100.1`.
+   ✅ Both answer.
+4. Turn Safe Mode off to keep the rules.
 
-![LAB-04 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
+**Reset:** `/ip firewall filter remove [find]` (with Safe Mode on, closing the session also undoes the change).
 
-### Addressing
-
-| Device | Interface | Address | Role |
-|---|---|---|---|
-| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | ISP side of the WAN |
-| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
-| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | LAN gateway |
-| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (DHCP lease) | WAN |
-| PC1 | Ethernet | `192.168.10.10/24`, gateway `192.168.10.1` | LAN client |
-
-```routeros
-/ip address print
-/ip route print
-```
-
-| HQ addresses | HQ routes |
-|---|---|
-| ![HQ IP addresses](<IP Address.png>) | ![HQ routing table](<Routing Table.png>) |
-
-## Policy
+## 🔧 Configuration
 
 ```routeros
 /ip firewall filter
@@ -131,7 +132,18 @@ print
 > [!WARNING]
 > Change firewall rules in **Safe Mode** (`Ctrl+X` in the terminal, or the Safe Mode button in WinBox). If a rule locks you out, RouterOS rolls the change back.
 
-## Verification
+### Backup and export
+
+```routeros
+/system backup save name=LAB-04
+/export file=LAB-04
+```
+
+![HQ backup and export](<HQ Backup & Export.png>)
+
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-08-23.
 
 | Test | Result |
 |---|---|
@@ -158,36 +170,47 @@ PC1> ping 192.168.10.1
 
 ![PC1 connectivity tests after the firewall was applied](<PC1 Connectivity Validation.png>)
 
-## Backup and export
-
-```routeros
-/system backup save name=LAB-04
-/export file=LAB-04
-```
-
-![HQ backup and export](<HQ Backup & Export.png>)
-
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 **HQ WAN DHCP client stuck on `searching...`.** `ether3` showed `RUNNING`, the ISP DHCP server was enabled, and the ISP lease list was empty. After GNS3 was restarted the client returned to `bound` with `192.168.100.254/24`. The exact root cause was not isolated. Lesson: `RUNNING` means the link is up, not that DHCP succeeded.
 
 Check order used: link → interface → DHCP lease → IP → ARP → routing → firewall → NAT.
 
-## Known issue
+## ⚠️ Limitations
 
-The final `drop new input` rule also blocks DNS queries from the LAN. It was found later and resolved in [LAB-06, DNS for LAN clients](../LAB-06%20Routing%20Fundamental/#4-dns-for-lan-clients).
+- The management rule trusts the source network `192.168.56.0/24`, not the arriving interface; LAB-06 limits services to it as well.
+- The final `drop new input` rule also blocks DNS queries from the LAN. This was found later and resolved in [LAB-06, DNS for LAN clients](../LAB-06%20Routing%20Fundamental/#4-dns-for-lan-clients).
 
-## Lessons learned
+## 💡 Lessons learned
 
 - `input` protects the router; `forward` protects the networks behind it.
 - Rule order decides the result. Moving "drop new forward" above "accept LAN → WAN" would cut the LAN off.
 - Counters show that a rule matched, not that the policy is right. Pair them with a test that should be blocked.
 
-## Files
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **LAN / WAN** | The office network / the link towards the provider. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
+| **IP address, `/24`** | A device's address; `/24` means the first three numbers name the network. |
+| **Interface, `etherX`** | A network port on the router. |
+| **ICMP, ping** | The protocol behind ping, a test message that asks another device to answer. |
+| **NAT, masquerade** | Changing the sender address on the way out (from LAB-03). |
+| **Counter** | Number of packets and bytes a rule has matched. |
+| **DHCP client, `bound`** | Automatic address on the WAN; `bound` means it received one. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## 🗂️ Files
 
 | File | Content |
 |---|---|
 | [LAB-04.rsc](LAB-04.rsc) | CHR-HQ-1 export |
 | `*.png` | Topology, addressing, routing, firewall, NAT, test, and backup screenshots |
 
-Previous: [LAB-03](../LAB-03%20NAT%20%26%20Internet%20Access/) · Next: [LAB-05 — DHCP Server](../LAB-05%20DHCP%20Server%20%26%20LAN%20Client%20Management/)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-03](../LAB-03%20NAT%20%26%20Internet%20Access/) · Next: [LAB-05 — DHCP Server](../LAB-05%20DHCP%20Server%20%26%20LAN%20Client%20Management/)

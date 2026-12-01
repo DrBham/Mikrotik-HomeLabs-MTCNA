@@ -1,9 +1,13 @@
 # LAB-05 — DHCP Server & LAN Client Management
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
+**The office router hands out addresses, gateway and DNS server to every PC automatically.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), VPCS, WinBox · **Evidence:** recorded (2026-08-28)
 **Skills:** DHCP pool, server, and network; DORA; lease inspection; DHCP troubleshooting
 
-## In plain words
+![LAB-05 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
+
+## 📝 Plain summary
 
 Typing an address into every office computer by hand is slow and error-prone. This lab makes the office router hand out addresses automatically: each computer that joins the network receives an address, the router as gateway and a DNS server, without any manual setup.
 
@@ -15,7 +19,21 @@ Typing an address into every office computer by hand is slow and error-prone. Th
 | 4 | Let PC1 ask for an address | PC1 received `192.168.10.100` |
 | 5 | Fixed two typing mistakes found on the way | Wrong pool range and wrong gateway corrected |
 
-## Theory
+## 🗺️ Topology
+
+PC1 used a static address in LAB-01 to LAB-04. LAB-05 turns the HQ router into a **DHCP server** for the LAN, so PC1 gets its address, gateway, and DNS server automatically. The firewall and NAT from LAB-04 stay in place.
+
+### Addressing
+
+| Device | Interface | Address | Role |
+|---|---|---|---|
+| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | ISP side of the WAN |
+| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
+| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | LAN gateway, DHCP server |
+| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (DHCP lease) | WAN |
+| PC1 | Ethernet | DHCP lease `192.168.10.100/24` | LAN client |
+
+## 📚 Theory
 
 ### DHCP server
 
@@ -52,40 +70,22 @@ The sequence is protocol theory here; no packet capture was taken. The result is
 
 The **gateway** option tells the PC where to send traffic for other networks. The **DNS** option tells it where to ask for names. Handing out a DNS address does not make the router a working resolver (see the known issue below).
 
-### Glossary
+## 🚀 Rebuild and verify
 
-| Term | Meaning |
-|---|---|
-| **Router** | A device that connects networks and forwards traffic between them. |
-| **LAN / WAN** | The office network / the link towards the provider. |
-| **IP address, `/24`** | A device's address; `/24` means the first three numbers name the network. |
-| **MAC address** | The hardware address of a network card. |
-| **Broadcast** | A message sent to every device in the network at once. |
-| **Interface, `etherX`** | A network port on the router. |
-| **Route, default route** | Where the router sends traffic; the default route is used when nothing more specific matches. |
-| **NAT** | Changing the sender address on the way out (from LAB-03). |
-| **Firewall rule** | An allow or drop decision for matching traffic (from LAB-04). |
-| **VPCS** | A very small simulated PC in GNS3; `ip dhcp` asks for a lease, `show ip` shows it. |
-| **Ping** | A test message that asks another device to answer. |
-| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-## Topology
+**You need:** the LAB-04 setup; PC1 set back to DHCP.
 
-PC1 used a static address in LAB-01 to LAB-04. LAB-05 turns the HQ router into a **DHCP server** for the LAN, so PC1 gets its address, gateway, and DNS server automatically. The firewall and NAT from LAB-04 stay in place.
+1. On HQ, run the three commands of **Configuration**.
+   ✅ `/ip dhcp-server print` lists `DHCP-LAN` on `ether2`.
+2. On PC1, run `ip dhcp`.
+   ✅ `DORA IP 192.168.10.x/24 GW 192.168.10.1`, with `x` between 10 and 100.
+3. On HQ, run `/ip dhcp-server lease print`.
+   ✅ A `bound` lease with PC1's MAC address.
 
-![LAB-05 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
+**Reset:** `/ip dhcp-server remove [find name=DHCP-LAN]`, `/ip dhcp-server network remove [find address="192.168.10.0/24"]`, `/ip pool remove [find name=LAN-POOL]`.
 
-### Addressing
-
-| Device | Interface | Address | Role |
-|---|---|---|---|
-| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | ISP side of the WAN |
-| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
-| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | LAN gateway, DHCP server |
-| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (DHCP lease) | WAN |
-| PC1 | Ethernet | DHCP lease `192.168.10.100/24` | LAN client |
-
-## Configuration
+## 🔧 Configuration
 
 A RouterOS DHCP server has three parts. A typo in any one of them breaks the lease.
 
@@ -118,7 +118,18 @@ The WAN side is unchanged: HQ still gets its default route from the ISP.
 
 ![HQ routing table with DHCP default route](<IP Route.png>)
 
-## Verification
+### Backup and export
+
+```routeros
+/system backup save name=LAB-05
+/export file=LAB-05
+```
+
+![HQ backup and export](<HQ Backup & Export.png>)
+
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-08-28.
 
 | Test | Result |
 |---|---|
@@ -148,16 +159,7 @@ PC1> ping 192.168.100.1
 
 ![PC1 pings to the gateway and the ISP](<PC1 Ping.png>)
 
-## Backup and export
-
-```routeros
-/system backup save name=LAB-05
-/export file=LAB-05
-```
-
-![HQ backup and export](<HQ Backup & Export.png>)
-
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 | Problem | Evidence | Solution |
 |---|---|---|
@@ -168,21 +170,41 @@ PC1> ping 192.168.100.1
 
 Check order used: link → interface → IP → ARP → route → firewall → NAT → connection tracking → upstream.
 
-## Known issue
+## ⚠️ Limitations
 
-DHCP gives PC1 the DNS server `192.168.10.1`, but HQ did not accept DNS queries from the LAN. PC1 could ping by IP but not resolve names. This was resolved in [LAB-06, DNS for LAN clients](../LAB-06%20Routing%20Fundamental/#4-dns-for-lan-clients).
+- DORA is shown as theory; no packet capture was taken.
+- DHCP hands out DNS `192.168.10.1`, but HQ did not answer DNS queries from the LAN yet. This was resolved in [LAB-06, DNS for LAN clients](../LAB-06%20Routing%20Fundamental/#4-dns-for-lan-clients).
 
-## Lessons learned
+## 💡 Lessons learned
 
 - Pool, server, and network are separate objects; a typo in any one breaks the lease.
 - A lease is a time-limited loan of an address, not the time a client is online.
 - Handing out a DNS address does not make the router a working resolver.
 
-## Files
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **LAN / WAN** | The office network / the link towards the provider. |
+| **IP address, `/24`** | A device's address; `/24` means the first three numbers name the network. |
+| **MAC address** | The hardware address of a network card. |
+| **Broadcast** | A message sent to every device in the network at once. |
+| **Interface, `etherX`** | A network port on the router. |
+| **Route, default route** | Where the router sends traffic; the default route is used when nothing more specific matches. |
+| **NAT** | Changing the sender address on the way out (from LAB-03). |
+| **Firewall rule** | An allow or drop decision for matching traffic (from LAB-04). |
+| **VPCS** | A very small simulated PC in GNS3; `ip dhcp` asks for a lease, `show ip` shows it. |
+| **Ping** | A test message that asks another device to answer. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## 🗂️ Files
 
 | File | Content |
 |---|---|
 | [LAB-05.rsc](LAB-05.rsc) | CHR-HQ-1 export |
 | `*.png` | Topology, DHCP, routing, test, and backup screenshots |
 
-Previous: [LAB-04](../LAB-04%20Firewall%20Fundamental/) · Next: [LAB-06 — Routing Fundamental](../LAB-06%20Routing%20Fundamental/)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-04](../LAB-04%20Firewall%20Fundamental/) · Next: [LAB-06 — Routing Fundamental](../LAB-06%20Routing%20Fundamental/)

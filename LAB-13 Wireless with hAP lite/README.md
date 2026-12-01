@@ -1,14 +1,14 @@
 # LAB-13 — Wireless with hAP lite
 
-**Status:** Planned — guide ready, not yet performed
+**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
 **Platform:** MikroTik hAP lite (RB941-2nD), RouterOS 7, legacy `wireless` package, WinBox, one phone or laptop as client
 **Skills (MTCNA Module 5 and the wireless part of Module 2):** 802.11 concepts, wireless packages, AP mode bridged to the LAN, SSID and channel, WPA2-PSK, WPA3 check, management frame protection, access list, client isolation, WPS, registration table, scan and frequency monitor, station mode
 
-## Goal
+## 📝 Goal
 
 Run a real 2.4 GHz access point and read client signal data, then turn the same radio into a **station** that uses another Wi-Fi network as its WAN. Only one MikroTik radio is needed.
 
-## Topology change
+## 🗺️ Topology
 
 Real hardware, not GNS3. Connect the laptop to hAP lite `ether2` and manage it with WinBox.
 
@@ -22,7 +22,7 @@ phone/laptop ))) wlan1             home Wi-Fi AP ))) wlan1 (DHCP client, NAT)
                 laptop                              laptop
 ```
 
-## Steps
+## 🔧 Steps
 
 ### 0. Back up, then start from a blank configuration
 
@@ -146,13 +146,13 @@ Test: two phones on `MTCNA-LAB`, one pings the other (no reply), both ping `192.
 
 Join a phone with **WPS** within two minutes, then set `wps-mode=disabled` again: WPS is convenient but weaker than a password.
 
-## Limitations
+## ⚠️ Limitations
 
 - 2.4 GHz only; no 5 GHz tests.
 - One MikroTik radio: no WDS, `station-bridge`, or point-to-point link between two MikroTik devices.
 - No CAPsMAN (needs a controller and more access points).
 
-## Evidence to capture
+## 📷 Evidence to capture
 
 Blank out `<WIFI_PSK>`, `<HOME_PSK>`, `<HOME_SSID>`, and client MAC addresses before publishing screenshots.
 
@@ -167,7 +167,7 @@ Blank out `<WIFI_PSK>`, `<HOME_PSK>`, `<HOME_SSID>`, and client MAC addresses be
 | `Station Mode.png` | Registration to the home AP and DHCP client `bound` |
 | `LAB-13.rsc` | `/export file=LAB-13` (remove PSKs before publishing) |
 
-## Done when
+## ✅ Done when
 
 - [ ] A phone joins `MTCNA-LAB` and gets a DHCP lease.
 - [ ] Signal and rates recorded at three distances.
@@ -176,3 +176,7 @@ Blank out `<WIFI_PSK>`, `<HOME_PSK>`, `<HOME_SSID>`, and client MAC addresses be
 - [ ] Station mode gives the wired laptop Internet through NAT.
 - [ ] Client isolation, management protection, WPS and the WPA3 check recorded.
 - [ ] README updated with results and status changed to Completed.
+
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-12](../LAB-12%20Network%20Tools%20and%20Troubleshooting/) · Next: [LAB-14](../LAB-14%20Device%20Management%20with%20hAP%20lite/)

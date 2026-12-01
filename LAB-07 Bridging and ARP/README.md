@@ -1,9 +1,13 @@
 # LAB-07 — Bridging and ARP
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox 4
+**Two router ports become one office switch, and only DHCP clients may talk to the router.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), VPCS, WinBox 4 · **Evidence:** recorded (2026-11-30)
 **Skills:** bridge and bridge ports, MAC learning, Layer 2 vs Layer 3, ARP `reply-only`, static ARP
 
-## In plain words
+![LAB-07 GNS3 topology with PC3 on HQ ether4](<Topology.png>)
+
+## 📝 Plain summary
 
 An office router often has several LAN ports. In this lab two of them are joined into one **bridge**, so they behave like a single office switch: computers on either port share one network and one gateway. Then the router is told to talk only to computers that received their address from it (**ARP `reply-only`**). A computer that types in its own address is ignored until an administrator registers it by hand.
 
@@ -16,7 +20,17 @@ An office router often has several LAN ports. In this lab two of them are joined
 | 5 | Gave PC3 a manual address | Blocked: 5/5 timeouts |
 | 6 | Registered PC3 by hand (static ARP) | Allowed: 5/5 replies |
 
-## Theory
+## 🗺️ Topology
+
+PC3 joins the HQ router on `ether4`. PC1 stays on `ether2`. Both ports become members of `bridge-lan`, which now holds the LAN gateway `192.168.10.1/24`. BRANCH was switched off for this lab to save memory; it is not needed.
+
+| Device | Port | Address |
+|---|---|---|
+| CHR-HQ-1 | `bridge-lan` (`ether2` + `ether4`) | `192.168.10.1/24` |
+| PC1 | `ether2` | DHCP `192.168.10.100/24`, MAC `00:50:79:66:68:00` |
+| PC3 | `ether4` | DHCP `192.168.10.99/24`, MAC `00:50:79:66:68:01` |
+
+## 📚 Theory
 
 ### Switching vs routing
 
@@ -88,44 +102,24 @@ A static ARP entry ties one IP address to one MAC address by hand. It is used fo
 > [!NOTE]
 > `reply-only` stops casual misuse, for example someone typing in a free address. It does not stop a device that copies another device's MAC address. It is one layer of control, not a complete security solution.
 
-### Glossary
+## 🚀 Rebuild and verify
 
-Other terms used on this page:
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-| Term | Meaning |
-|---|---|
-| **IP address** | The logical address of a device in a network, for example `192.168.10.99`. |
-| **Subnet, `/24`** | A group of addresses that form one network. `192.168.10.0/24` covers `192.168.10.1` to `192.168.10.254`. |
-| **Gateway** | The router address a device sends traffic to when the destination is in another network. Here `192.168.10.1`. |
-| **DHCP** | A service on the router that hands out IP address, gateway and DNS server to devices automatically. |
-| **Lease** | One address handed out by DHCP for a limited time (30 minutes here). `ip dhcp` on a PC asks for or renews it. |
-| **DNS** | Turns names such as `isp.lab` into IP addresses. |
-| **Firewall rule** | An allow or drop decision for traffic that matches given conditions, such as port or interface. |
-| **Interface / port** | A network connection on the router: `ether1` to `ether5`, or a virtual one such as `bridge-lan`. |
-| **Flag `R` (running)** | The interface has a working link, meaning a cable is connected on both ends. |
-| **Broadcast** | A message sent to every device in the network at once, as ARP requests are. |
-| **Ping** | A test message that asks another device to answer. A reply means it is reachable; a **timeout** means no answer came back. |
-| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
-| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
-| **VPCS** | A very small simulated PC in GNS3, used for `ip dhcp`, `show ip` and `ping`. |
-| **WinBox** | MikroTik's graphical tool for configuring a router. |
-| **CLI** | Command-line interface: configuring the router by typing commands. |
-| **Safe Mode** | A RouterOS mode that undoes all changes if the session to the router is lost. |
-| **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration. Backup is a binary copy for restoring the same router. |
+**You need:** the LAB-06 setup (BRANCH may be switched off) and a VPCS node **PC3**.
 
-## Topology
+1. Cable PC3 to HQ `ether4`.
+   ✅ `/interface print` shows `ether4` with flag `R`, and PC1 and PC3 show different MACs in `show ip`.
+2. Run steps 2–4 below (bridge, ports, move address, DHCP server and DNS rules).
+   ✅ `ip dhcp` on both PCs returns an address in `192.168.10.0/24`.
+3. Run step 6 (ARP `reply-only`), then `ip dhcp` on both PCs again.
+   ✅ `/ip arp print` lists both PCs with flags `DCH`.
+4. Give PC3 a manual address `192.168.10.150` and ping the gateway.
+   ✅ Timeouts until the static ARP entry of step 8 exists.
 
-PC3 joins the HQ router on `ether4`. PC1 stays on `ether2`. Both ports become members of `bridge-lan`, which now holds the LAN gateway `192.168.10.1/24`. BRANCH was switched off for this lab to save memory; it is not needed.
+**Reset:** remove the static ARP entry and set PC3 back with `ip dhcp`.
 
-![LAB-07 GNS3 topology with PC3 on HQ ether4](<Topology.png>)
-
-| Device | Port | Address |
-|---|---|---|
-| CHR-HQ-1 | `bridge-lan` (`ether2` + `ether4`) | `192.168.10.1/24` |
-| PC1 | `ether2` | DHCP `192.168.10.100/24`, MAC `00:50:79:66:68:00` |
-| PC3 | `ether4` | DHCP `192.168.10.99/24`, MAC `00:50:79:66:68:01` |
-
-## Steps
+## 🔧 Configuration
 
 The configuration was done in WinBox. Each step lists the WinBox path, the equivalent CLI, and a screenshot of the result.
 
@@ -276,7 +270,9 @@ Afterwards PC3 went back to DHCP and the static entry was removed, so the export
 
 ![HQ export and backup](<HQ - Backup & Export.png>)
 
-## Results
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-11-30.
 
 | Test | Result |
 |---|---|
@@ -288,18 +284,60 @@ Afterwards PC3 went back to DHCP and the static entry was removed, so the export
 | PC3 with manual address | 5/5 timeouts |
 | PC3 after static ARP | 5/5 replies |
 
-## Lessons learned
+## 🛠️ Troubleshooting
+
+No faults came up in this lab. Points that needed care, and the checks to use if a rebuild fails:
+
+| Symptom | Cause | Solution |
+|---|---|---|
+| Two PCs fight over one entry in the host table | VPCS nodes can share the same MAC address | Compare `show ip` on both PCs before bridging; replace a node if the MACs match |
+| PCs get no DNS answers after bridging | The LAB-06 DNS rules still name `ether2` | Move them to `bridge-lan` (Configuration step 4) |
+| A PC with a manual address gets no reply | ARP is `reply-only`; the router only knows DHCP clients | Use DHCP, or add a static ARP entry (step 8) |
+
+## ⚠️ Limitations
+
+- Two VPCS clients only; no real switch hardware.
+- `reply-only` stops self-chosen addresses but not a device that copies another device's MAC address.
+
+## 💡 Lessons learned
 
 - A bridge turns router ports into one switch; the IP address belongs on the bridge, not on a member port.
 - Moving an interface into a bridge breaks every setting that named that interface. Check addresses, DHCP and firewall rules.
 - Traffic inside one bridge is Layer 2 and is not filtered by the IP firewall.
 - `reply-only` with **Add ARP For Leases** lets only DHCP clients talk to the router; static ARP is the manual exception.
 
-## Files
+## 📖 Glossary
+
+Other terms used on this page:
+
+| Term | Meaning |
+|---|---|
+| **IP address** | The logical address of a device in a network, for example `192.168.10.99`. |
+| **Subnet, `/24`** | A group of addresses that form one network. `192.168.10.0/24` covers `192.168.10.1` to `192.168.10.254`. |
+| **Gateway** | The router address a device sends traffic to when the destination is in another network. Here `192.168.10.1`. |
+| **DHCP** | A service on the router that hands out IP address, gateway and DNS server to devices automatically. |
+| **Lease** | One address handed out by DHCP for a limited time (30 minutes here). `ip dhcp` on a PC asks for or renews it. |
+| **DNS** | Turns names such as `isp.lab` into IP addresses. |
+| **Firewall rule** | An allow or drop decision for traffic that matches given conditions, such as port or interface. |
+| **Interface / port** | A network connection on the router: `ether1` to `ether5`, or a virtual one such as `bridge-lan`. |
+| **Flag `R` (running)** | The interface has a working link, meaning a cable is connected on both ends. |
+| **Broadcast** | A message sent to every device in the network at once, as ARP requests are. |
+| **Ping** | A test message that asks another device to answer. A reply means it is reachable; a **timeout** means no answer came back. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
+| **VPCS** | A very small simulated PC in GNS3, used for `ip dhcp`, `show ip` and `ping`. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **CLI** | Command-line interface: configuring the router by typing commands. |
+| **Safe Mode** | A RouterOS mode that undoes all changes if the session to the router is lost. |
+| **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration. Backup is a binary copy for restoring the same router. |
+
+## 🗂️ Files
 
 | File | Content |
 |---|---|
 | [LAB-07.rsc](LAB-07.rsc) | CHR-HQ-1 export |
 | `*.png` | Topology, configuration and test screenshots |
 
-Previous: [LAB-06](../LAB-06%20Routing%20Fundamental/) · Next: [LAB-08 — RouterOS Management and Backup](../LAB-08%20RouterOS%20Management%20and%20Backup/)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-06](../LAB-06%20Routing%20Fundamental/) · Next: [LAB-08 — RouterOS Management and Backup](../LAB-08%20RouterOS%20Management%20and%20Backup/)

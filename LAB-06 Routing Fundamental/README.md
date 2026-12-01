@@ -1,9 +1,13 @@
 # LAB-06 — Routing Fundamental
 
-**Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
+**A head office and a branch joined by static routes, with DNS, a branch firewall and locked-down management.**
+
+**Status:** Completed · **Tested on:** GNS3 2.2.61, MikroTik CHR RouterOS 7.21.5 (long-term), VPCS, WinBox · **Evidence:** recorded (2026-10-25 and 2026-11-27)
 **Skills:** static routing, NAT exemption, two-site firewall policy, DNS forwarding, DHCP reservation, management hardening
 
-## In plain words
+![LAB-06 GNS3 topology: ISP, HQ and BRANCH on one transit switch](<Topology.png>)
+
+## 📝 Plain summary
 
 A company with a head office and a branch office wants both offices to share one network. This lab adds a branch router, teaches each router the way to the other office, protects the branch the same way as the head office, lets both offices look up names, and locks down who may manage the routers.
 
@@ -17,7 +21,28 @@ A company with a head office and a branch office wants both offices to share one
 | 6 | Closed unused management doors on all routers | Only WinBox and SSH, only from the management network |
 | 7 | Tested everything | PCs reach each other and resolve `isp.lab` |
 
-## Theory
+## 🗺️ Topology
+
+LAB-06 adds a second site. **CHR-BRANCH-1** joins the transit network `192.168.100.0/24` next to HQ, and both LANs reach each other through **static routes**. HQ keeps its firewall and NAT from earlier labs with two narrow additions. BRANCH gets the same security policy as HQ, both sites resolve names through DNS, and all three routers accept management only from the management network.
+
+### Addressing
+
+| Device | Interface | Address | Role |
+|---|---|---|---|
+| CHR-ISP-1 | `ether1` | `192.168.56.109/24` | Management |
+| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | Transit, DHCP server, DNS |
+| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
+| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | HQ LAN gateway |
+| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (reserved DHCP lease) | Transit |
+| CHR-BRANCH-1 | `ether1` | `192.168.56.110/24` | Management |
+| CHR-BRANCH-1 | `ether2` | `192.168.20.1/24` | BRANCH LAN gateway |
+| CHR-BRANCH-1 | `ether3` | `192.168.100.253/24` (static) | Transit |
+| PC1 | Ethernet | DHCP `192.168.10.100/24` | HQ client |
+| PC2 | Ethernet | DHCP `192.168.20.100/24` | BRANCH client |
+
+HQ and BRANCH share one Layer-2 segment through Switch1, so traffic between them does not pass through the ISP router.
+
+## 📚 Theory
 
 ### Routing and static routes
 
@@ -53,52 +78,24 @@ A router with **allow remote requests** answers DNS queries from its LAN and for
 
 Every running service is a way in. Unused services (Telnet, FTP, web, API) are switched off; WinBox and SSH accept logins only from the management network; neighbour discovery and MAC access are limited to the management port through an **interface list**.
 
-### Glossary
+## 🚀 Rebuild and verify
 
-| Term | Meaning |
-|---|---|
-| **HQ / BRANCH** | Head office router and branch office router. |
-| **ISP** | Internet Service Provider; here a CHR router playing that role. |
-| **LAN / WAN** | An office network / the link towards the provider. |
-| **Switch** | A device that joins several cables into one network. |
-| **IP address, `/24`, `/32`** | A device's address; `/24` is a network of 254 hosts, `/32` exactly one address. |
-| **Gateway** | The router a device sends traffic to when the destination is in another network. |
-| **DHCP, pool, lease** | Automatic addressing; the range handed out; one loaned address. |
-| **DNS** | Turns names such as `isp.lab` into IP addresses. |
-| **Port 53** | The network port DNS uses. |
-| **Firewall rule, chain** | An allow or drop decision; `input` is traffic to the router, `forward` traffic through it. |
-| **NAT, masquerade** | Changing the sender address on the way out. |
-| **Service** | A program on the router that waits for logins, such as WinBox or SSH. |
-| **Interface list** | A named group of interfaces used in settings and rules. |
-| **ARP** | How a device finds the hardware address for an IP address; the first pings can be lost while it runs. |
-| **TTL** | A hop counter; `ttl=62` means two routers on the path. |
-| **Safe Mode** | Undoes changes if the session to the router is lost. |
-| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+> Steps and expected results are `traced` from the recorded lab run below; they were not re-run while writing this page.
 
-## Topology
+**You need:** the LAB-05 setup, a third CHR named **CHR-BRANCH-1**, a GNS3 switch, and PC2.
 
-LAB-06 adds a second site. **CHR-BRANCH-1** joins the transit network `192.168.100.0/24` next to HQ, and both LANs reach each other through **static routes**. HQ keeps its firewall and NAT from earlier labs with two narrow additions. BRANCH gets the same security policy as HQ, both sites resolve names through DNS, and all three routers accept management only from the management network.
+1. Cable ISP `ether2`, HQ `ether3` and BRANCH `ether3` to the switch, and PC2 to BRANCH `ether2`.
+   ✅ All four ports show flag `R`.
+2. Apply the configuration sections 1–6 below on each router, in order, with Safe Mode on.
+   ✅ `/ip route print` on HQ and BRANCH shows the static routes as `As`.
+3. On PC1 and PC2, run `ip dhcp`, then `ping isp.lab`.
+   ✅ Each PC gets a lease and `isp.lab` resolves to `192.168.100.1`.
+4. Ping across: PC1 → `192.168.20.100`, PC2 → `192.168.10.100`.
+   ✅ Replies with `ttl=62` (the first one or two may time out while ARP runs).
 
-![LAB-06 GNS3 topology: ISP, HQ and BRANCH on one transit switch](<Topology.png>)
+**Reset:** restore the backup taken before the change with `/system backup load`.
 
-### Addressing
-
-| Device | Interface | Address | Role |
-|---|---|---|---|
-| CHR-ISP-1 | `ether1` | `192.168.56.109/24` | Management |
-| CHR-ISP-1 | `ether2` | `192.168.100.1/24` | Transit, DHCP server, DNS |
-| CHR-HQ-1 | `ether1` | `192.168.56.108/24` | Management |
-| CHR-HQ-1 | `ether2` | `192.168.10.1/24` | HQ LAN gateway |
-| CHR-HQ-1 | `ether3` | `192.168.100.254/24` (reserved DHCP lease) | Transit |
-| CHR-BRANCH-1 | `ether1` | `192.168.56.110/24` | Management |
-| CHR-BRANCH-1 | `ether2` | `192.168.20.1/24` | BRANCH LAN gateway |
-| CHR-BRANCH-1 | `ether3` | `192.168.100.253/24` (static) | Transit |
-| PC1 | Ethernet | DHCP `192.168.10.100/24` | HQ client |
-| PC2 | Ethernet | DHCP `192.168.20.100/24` | BRANCH client |
-
-HQ and BRANCH share one Layer-2 segment through Switch1, so traffic between them does not pass through the ISP router.
-
-## Configuration
+## 🔧 Configuration
 
 Full configurations: [LAB-06-ISP.rsc](LAB-06-ISP.rsc), [LAB-06-HQ.rsc](LAB-06-HQ.rsc), [LAB-06-BRANCH.rsc](LAB-06-BRANCH.rsc).
 
@@ -271,7 +268,9 @@ On each router:
 > [!TIP]
 > Make firewall and service changes in **Safe Mode** (`Ctrl+X` in the terminal). If the session drops, RouterOS rolls the changes back.
 
-## Verification
+## 📊 Results
+
+All results are `recorded`: screenshots and exports from the lab run on 2026-10-25 and 2026-11-27.
 
 | Test | Result |
 |---|---|
@@ -314,7 +313,7 @@ PC2> ping 192.168.10.100 -c 5
 
 </details>
 
-## Troubleshooting
+## 🛠️ Troubleshooting
 
 | Symptom | Cause | Solution |
 |---|---|---|
@@ -326,7 +325,12 @@ PC2> ping 192.168.10.100 -c 5
 | Adding a rule above the drop rule by searching for `connection-state=new` returns `no such item` | RouterOS `find` does not match `connection-state` values | Label rules with comments and search by comment |
 | Both PCs show `0.0.0.0` after reopening the lab | VPCS had no active lease | `ip dhcp` on each PC |
 
-## Lessons learned
+## ⚠️ Limitations
+
+- BRANCH reaches HQ through HQ's DHCP address `.254`; it stays stable only because the ISP reserves it.
+- Connectivity was proven with samples of 5–10 pings, not long-term monitoring.
+
+## 💡 Lessons learned
 
 - Each router needs a route to every remote network; return traffic needs its own route.
 - `input` and `forward` answer different questions: "may I talk to the router?" versus "may I pass through it?"
@@ -335,7 +339,29 @@ PC2> ping 192.168.10.100 -c 5
 - Handing out a DNS server through DHCP is not enough; the router must accept and forward the queries.
 - Comments make firewall rules readable and scriptable.
 
-## Files
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **HQ / BRANCH** | Head office router and branch office router. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **LAN / WAN** | An office network / the link towards the provider. |
+| **Switch** | A device that joins several cables into one network. |
+| **IP address, `/24`, `/32`** | A device's address; `/24` is a network of 254 hosts, `/32` exactly one address. |
+| **Gateway** | The router a device sends traffic to when the destination is in another network. |
+| **DHCP, pool, lease** | Automatic addressing; the range handed out; one loaned address. |
+| **DNS** | Turns names such as `isp.lab` into IP addresses. |
+| **Port 53** | The network port DNS uses. |
+| **Firewall rule, chain** | An allow or drop decision; `input` is traffic to the router, `forward` traffic through it. |
+| **NAT, masquerade** | Changing the sender address on the way out. |
+| **Service** | A program on the router that waits for logins, such as WinBox or SSH. |
+| **Interface list** | A named group of interfaces used in settings and rules. |
+| **ARP** | How a device finds the hardware address for an IP address; the first pings can be lost while it runs. |
+| **TTL** | A hop counter; `ttl=62` means two routers on the path. |
+| **Safe Mode** | Undoes changes if the session to the router is lost. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## 🗂️ Files
 
 | File | Content |
 |---|---|
@@ -344,4 +370,6 @@ PC2> ping 192.168.10.100 -c 5
 | [LAB-06-BRANCH.rsc](LAB-06-BRANCH.rsc) | CHR-BRANCH-1 export |
 | `*.png` | Topology, configuration, service, backup and test screenshots |
 
-Previous: [LAB-05](../LAB-05%20DHCP%20Server%20%26%20LAN%20Client%20Management/) · Next: [LAB-07 — Bridging and ARP](../LAB-07%20Bridging%20and%20ARP/) · Final project: [Small Office Multi-Site Network Deployment](https://github.com/DrBham/Small-Office-Multi-Site-Network-Deployment)
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-05](../LAB-05%20DHCP%20Server%20%26%20LAN%20Client%20Management/) · Next: [LAB-07 — Bridging and ARP](../LAB-07%20Bridging%20and%20ARP/) · Final project: [Small Office Multi-Site Network Deployment](https://github.com/DrBham/Small-Office-Multi-Site-Network-Deployment)

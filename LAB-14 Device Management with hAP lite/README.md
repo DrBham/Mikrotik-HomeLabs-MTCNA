@@ -1,23 +1,23 @@
 # LAB-14 — Device Management with hAP lite
 
-**Status:** Planned — guide ready, not yet performed
+**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
 **Platform:** MikroTik hAP lite (RB941-2nD), WinBox, WebFig, MikroTik mobile app, Netinstall; home network with Internet
 **Skills (MTCNA Module 1 topics that need real hardware):** default configuration, Quick Set, WebFig, MAC-WinBox and MAC-Telnet, RoMON, CLI principles, IPv6 defaults, upgrading RouterOS and RouterBOOT, device-mode, license level, editing an export, reset, Netinstall, Flashfig
 
-## Goal
+## 📝 Goal
 
 The GNS3 labs run RouterOS as a virtual machine (CHR). Some Module 1 topics only exist on a physical RouterBOARD: factory defaults, firmware, device-mode, licence level and reinstallation. This lab covers them on the hAP lite. It can be done before or after LAB-13.
 
 > [!WARNING]
 > Reset, Netinstall and Flashfig **erase the device**. Save a `.backup` and an export of the hAP lite to your PC first, and keep a cable connection to `ether2`–`ether4` during every step.
 
-## Topology
+## 🗺️ Topology
 
 ```text
 Home router (Internet) ── ether1 [hAP lite] ether2 ── laptop
 ```
 
-## Steps
+## 🔧 Steps
 
 ### 1. Default configuration and first login
 
@@ -130,7 +130,7 @@ Record the steps and the version installed.
 
 Record the voltage and temperature values available on the hAP lite (CHR has none). List where help is found: the official manual, the MikroTik forum, and distributor or consultant support.
 
-## Evidence to capture
+## 📷 Evidence to capture
 
 | File name | Shows |
 |---|---|
@@ -146,7 +146,7 @@ Record the voltage and temperature values available on the hAP lite (CHR has non
 | `hAP - Health.png` | Voltage and temperature |
 | `LAB-14.rsc` | Final export |
 
-## Done when
+## ✅ Done when
 
 - [ ] Default configuration recorded and every access method tried or explained.
 - [ ] RouterOS and RouterBOOT upgraded, versions recorded.
@@ -154,3 +154,7 @@ Record the voltage and temperature values available on the hAP lite (CHR has non
 - [ ] Edited export applied on a blank configuration.
 - [ ] Netinstall completed.
 - [ ] README rewritten as a completed lab with theory and glossary.
+
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-13](../LAB-13%20Wireless%20with%20hAP%20lite/)

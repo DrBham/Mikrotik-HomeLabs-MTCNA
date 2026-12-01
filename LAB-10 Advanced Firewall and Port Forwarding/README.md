@@ -1,14 +1,14 @@
 # LAB-10 — Advanced Firewall and Port Forwarding
 
-**Status:** Planned — guide ready, not yet performed
+**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox
 **Skills (MTCNA Module 6):** interface lists, address lists, firewall logging, src-nat vs masquerade, dst-nat, redirect, FastTrack and Fast Path
 
-## Goal
+## 📝 Goal
 
 Extend the HQ firewall from LAB-04/LAB-07 with the Module 6 topics that are still missing: rules written with **interface lists** and **address lists**, **logging**, the three NAT actions **src-nat**, **dst-nat** and **redirect**, and **FastTrack**. Only existing nodes are used: ISP, HQ, PC1 and PC3.
 
-## Topology change
+## 🗺️ Topology
 
 None.
 
@@ -23,7 +23,7 @@ bridge-lan 192.168.10.1/24 (LAN) ── PC1 192.168.10.100, PC3
 > [!WARNING]
 > Turn on **Safe Mode** before editing input rules. Step 2 changes the rule that keeps your management session alive.
 
-## Steps
+## 🔧 Steps
 
 ### 1. Interface lists: LAN and WAN
 
@@ -151,7 +151,7 @@ Generate TCP traffic from PC1 (`ping 192.168.100.1 -P 6 -p 53`) and check the Fa
 /system backup save name=LAB-10
 ```
 
-## Evidence to capture
+## 📷 Evidence to capture
 
 | File name | Shows |
 |---|---|
@@ -165,7 +165,7 @@ Generate TCP traffic from PC1 (`ping 192.168.100.1 -P 6 -p 53`) and check the Fa
 | `HQ - FastTrack.png` | FastTrack counter and fasttracked connections |
 | `LAB-10.rsc` | Export |
 
-## Done when
+## ✅ Done when
 
 - [ ] LAN-to-WAN and DNS rules use interface lists.
 - [ ] Management access uses the MGMT-HOSTS list; a BLOCKED host loses WAN access until the timeout.
@@ -173,3 +173,7 @@ Generate TCP traffic from PC1 (`ping 192.168.100.1 -P 6 -p 53`) and check the Fa
 - [ ] src-nat, dst-nat and redirect each shown working, then the test rules removed.
 - [ ] FastTrack counter rising, keep/remove decision written down.
 - [ ] README rewritten as a completed lab with theory and glossary.
+
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-09](../LAB-09%20QoS%20and%20Bandwidth%20Management/) · Next: [LAB-11](../LAB-11%20PPPoE%20and%20Tunnels/)

@@ -1,14 +1,14 @@
 # LAB-11 — PPPoE, VPN and Routing Choices
 
-**Status:** Planned — guide ready, not yet performed
+**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox, Windows VPN client; hAP lite with Internet for part C
 **Skills:** MTCNA Module 8 (PPP, PPPoE, L2TP VPN, IP Cloud, Back to Home) and the Module 4 topics still missing (administrative distance, longest prefix match, ECMP)
 
-## Goal
+## 📝 Goal
 
 Connect HQ to the ISP the way many home and office links work, over **PPPoE**, then give a remote laptop a **VPN** into HQ. Finally, see how RouterOS chooses between several routes: **distance**, **longest prefix match** and **ECMP**.
 
-## Topology change
+## 🗺️ Topology
 
 None for parts A and B. Part C uses the hAP lite on your home network.
 
@@ -17,7 +17,7 @@ Laptop (Windows VPN client) ── 192.168.56.0/24 ── HQ ether1
 HQ ether3 ── PPPoE ── ISP ether2 (PPPoE server)
 ```
 
-## Part A — PPPoE (Module 8)
+## 🔧 Part A — PPPoE (Module 8)
 
 ### A1. PPP profile and secret on the ISP
 
@@ -60,7 +60,7 @@ HQ keeps its DHCP address on `ether3` (BRANCH routes to it), but the default rou
 
 Then test **service-name matching**: change the client's service name to `WRONG`. Expected: the client stays `searching for server`, because no PPPoE server offers that name. Set it back.
 
-## Part B — Remote access VPN with L2TP (Module 8)
+## 🔧 Part B — Remote access VPN with L2TP (Module 8)
 
 A laptop outside the office connects to HQ with an **L2TP/IPsec VPN** and gets an address inside. Quick Set on a home router does the same with one tick box (see Part C); here the parts are configured one by one.
 
@@ -81,7 +81,7 @@ On Windows: **Settings → Network → VPN → Add**, type **L2TP/IPsec with pre
 | HQ **PPP → Active Connections** | `laptop` with an address from `VPN-POOL` |
 | Laptop `ping 192.168.10.100` | PC1 answers through the VPN |
 
-## Part C — IP Cloud and Back to Home (Module 8, hAP lite with Internet)
+## 🔧 Part C — IP Cloud and Back to Home (Module 8, hAP lite with Internet)
 
 These features need a real Internet connection, so they run on the hAP lite at home.
 
@@ -89,7 +89,7 @@ These features need a real Internet connection, so they run on the hAP lite at h
 2. **Quick Set → VPN**: tick **VPN Access** and set a password. Quick Set creates the L2TP server, the PPP secret `vpn` and the IPsec settings shown in Part B.
 3. **Back to Home** (WinBox **WireGuard → BTH** or the MikroTik app): check whether the hAP lite supports it. If it does, connect a phone and record the result; if not, write down the message RouterOS shows.
 
-## Part D — Routing choices (Module 4)
+## 🔧 Part D — Routing choices (Module 4)
 
 ### D1. Administrative distance
 
@@ -126,7 +126,7 @@ The most specific route wins, whatever its distance.
 
 Expected: both routes active. Remove the test routes afterwards.
 
-## Evidence to capture
+## 📷 Evidence to capture
 
 | File name | Shows |
 |---|---|
@@ -140,10 +140,14 @@ Expected: both routes active. Remove the test routes afterwards.
 | `HQ - Route Distance.png`, `HQ - Longest Prefix.png`, `HQ - ECMP.png` | Part D |
 | `LAB-11-HQ.rsc`, `LAB-11-ISP.rsc` | Exports |
 
-## Done when
+## ✅ Done when
 
 - [ ] HQ default route runs over PPPoE; service-name mismatch shown.
 - [ ] Laptop connects with L2TP/IPsec and reaches PC1.
 - [ ] IP Cloud DDNS name recorded; Back to Home tried and result recorded.
 - [ ] Distance, longest prefix match and ECMP each shown in the route table.
 - [ ] README rewritten as a completed lab with theory and glossary.
+
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-10](../LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) · Next: [LAB-12](../LAB-12%20Network%20Tools%20and%20Troubleshooting/)

@@ -1,14 +1,14 @@
 # LAB-12 — Network Tools and Troubleshooting
 
-**Status:** Planned — guide ready, not yet performed
+**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox, Wireshark
 **Skills (MTCNA Module 9):** Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, resources, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, readable configuration; plus structured break-fix diagnosis
 
-## Goal
+## 📝 Goal
 
 Learn the RouterOS tools that show what the network is doing, then use them to find faults injected on purpose. Builds on the LAB-06 topology (HQ, BRANCH, ISP, PC1, PC2).
 
-## Topology change
+## 🗺️ Topology
 
 None. Use the LAB-06 topology as it is. Take a backup on HQ and BRANCH first:
 
@@ -16,7 +16,7 @@ None. Use the LAB-06 topology as it is. Take a backup on HQ and BRANCH first:
 /system backup save name=before-lab12
 ```
 
-## Steps
+## 🔧 Steps
 
 ### 1. Netwatch: alert when BRANCH goes down
 
@@ -149,7 +149,7 @@ The MAC above is the ISP `ether2` seen in LAB-02. HQ's MAC-server is limited to 
 
 **Tools → E-mail** sends alerts (for example from Netwatch) through an SMTP server, and **Tools → Speed Test** measures speed to MikroTik's servers. Both need real Internet access; the GNS3 lab has none, so they are described here and tried on the hAP lite if possible.
 
-## Break-fix
+## 🛠️ Break-fix
 
 Inject the faults below **one at a time, in random order** (ask someone else to pick, or roll a die). Before each fault, restore with `/system backup load name=before-lab12` or undo the command.
 
@@ -173,7 +173,7 @@ Fix       : the command that restored it
 Verify    : the test that now passes
 ```
 
-## Evidence to capture
+## 📷 Evidence to capture
 
 | File name | Shows |
 |---|---|
@@ -192,10 +192,14 @@ Verify    : the test that now passes
 | `HQ - Traffic Monitor.png` | ether3 rate |
 | `HQ - History.png` | Recent changes |
 
-## Done when
+## ✅ Done when
 
 - [ ] Netwatch logs BRANCH down and up.
 - [ ] Wireshark shows the original source `192.168.10.100` toward BRANCH.
 - [ ] Firewall drops are logged to disk.
 - [ ] All six faults diagnosed and written up with the template.
 - [ ] README updated with results and status changed to Completed.
+
+## ⬅️ Back to index
+
+[All labs](../README.md) · Previous: [LAB-11](../LAB-11%20PPPoE%20and%20Tunnels/) · Next: [LAB-13](../LAB-13%20Wireless%20with%20hAP%20lite/)
