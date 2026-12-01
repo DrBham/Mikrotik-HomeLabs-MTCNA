@@ -295,13 +295,13 @@ PC1> ping 192.168.100.1 -P 6 -p 53
 |---|---|
 | ![TCP connect, send, close to port 53, five times](<PC1 - TCP Ping.png>) | ![Connections 192.168.10.100 to port 53 with flags SACFs](<HQ - Connections FastTrack.png>) |
 
-After the test the FastTrack rule was disabled and kept as an example:
+After the test the FastTrack rule was disabled rather than removed, so anyone who imports the export can enable it and repeat the test straight away:
 
 ![FastTrack rule disabled](<HQ - Firewall FastTrack Disabled.png>)
 
 ### 10. Backup and export
 
-The test rules (`src-nat test`, `dst-nat test to PC1`, `FastTrack`) stay in the export as disabled examples.
+The test rules (`src-nat test`, `dst-nat test to PC1`, `FastTrack`) stay in the export disabled, not deleted: whoever imports it can enable a rule and repeat that test without rebuilding it.
 
 ```routeros
 /export file=LAB-10
