@@ -3,7 +3,69 @@
 **Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
 **Skills:** interface roles, IPv4 addressing, subnetting, connected routes, ICMP testing, backup vs export
 
-## Overview
+## In plain words
+
+A router connects networks. Before it can do anything useful, it needs a name, an address on each network, and a way to check that devices can reach it. This lab sets up one MikroTik router and one computer (PC1) on a small office network and proves that they can talk to each other.
+
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Gave the router a name | `MTCNA-SOHO-R1` |
+| 2 | Gave the router an address on the office network | `192.168.10.1/24` on `ether2` |
+| 3 | Checked how the router knows that network | A connected route appeared by itself |
+| 4 | Gave PC1 an address and tested both ways | PC1 → router and router → PC1 both answered |
+| 5 | Saved the configuration | Text export and binary backup |
+
+## Theory
+
+### MikroTik, RouterOS and CHR
+
+**MikroTik** makes network devices. **RouterOS** is the operating system that runs on them. **CHR** (Cloud Hosted Router) is RouterOS packaged as a virtual machine, which is how all routers in the GNS3 labs run.
+
+### Interfaces
+
+An **interface** is a network connection on the router. Ethernet ports are named `ether1`, `ether2` and so on. In these labs `ether1` is kept for **management** (the laptop logs in through it) and `ether2` connects the **LAN** (the office network).
+
+### IPv4 addresses and subnets
+
+An **IPv4 address** such as `192.168.10.1` identifies a device in a network. The **prefix** `/24` says how much of the address names the network: the first 24 bits (`192.168.10`) are the network, the last 8 bits are the host.
+
+| Item | Value for `192.168.10.0/24` |
+|---|---|
+| Network address | `192.168.10.0` |
+| Subnet mask | `255.255.255.0` |
+| Usable hosts | `192.168.10.1` – `192.168.10.254` (254 addresses) |
+| Broadcast address | `192.168.10.255` |
+
+Devices with addresses in the same subnet can talk directly. The router address `.1` is a convention, not a rule.
+
+### Connected routes
+
+A **route** tells the router where a network is. As soon as an address is active on an interface, RouterOS adds a **connected route** for that subnet (flags `DAc`: dynamic, active, connected). No manual route is needed to reach devices in a directly connected network.
+
+### Gateway
+
+A **gateway** is the router address a device uses to reach other networks. PC1 stores `192.168.10.1` as its gateway, but it is not needed to reach the router itself, because the router is in the same subnet.
+
+### Ping and ICMP
+
+**Ping** sends an **ICMP Echo Request** and waits for an **Echo Reply**. A reply proves that the path to that address works. It does not prove that other services, such as DHCP, DNS or Internet access, work.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **VPCS** | A very small simulated PC in GNS3, used for `ip`, `show ip` and `ping`. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **CLI** | Command-line interface: configuring the router by typing commands. |
+| **Identity** | The router's name, shown in WinBox and in the command prompt. |
+| **VirtualBox host-only network** | A private network between the laptop and its virtual machines, used here for management. |
+| **ARP** | How a device finds the hardware (MAC) address that belongs to an IP address. |
+| **MAC address** | The hardware address of a network card. |
+| **Export (`.rsc`) / backup (`.backup`)** | Export is a readable text copy of the configuration; backup is a binary copy for restoring the same router. |
+
+## Topology
 
 The first lab builds the smallest useful network: one MikroTik CHR router and one client (PC1) on a `/24` LAN. The goal is to prove that the router and the client can reach each other and to understand why no route is needed for that. There is no WAN, DHCP, NAT, or firewall yet.
 
@@ -12,7 +74,7 @@ The first lab builds the smallest useful network: one MikroTik CHR router and on
 > [!NOTE]
 > GNS3 labels the router port "Ether 1", but RouterOS names the same link `ether2`. GNS3 adapter numbers do not always match RouterOS interface names, so RouterOS is the source of truth.
 
-## Addressing
+### Addressing
 
 | Device | Interface | Address | Role |
 |---|---|---|---|
@@ -99,6 +161,18 @@ The default gateway matters only when the destination is outside the local subne
 |---|---|
 | `.rsc` export | Readable text; safe to publish after review |
 | `.backup` | Binary restore on the same device; can hold credentials, kept private |
+
+## Troubleshooting
+
+No problems came up in this lab. If the ping fails when the lab is rebuilt, check in this order:
+
+| Check | How |
+|---|---|
+| Link | `/interface print`: is `ether2` running (`R`)? Is the GNS3 cable on the right port? |
+| Router address | `/ip address print`: `192.168.10.1/24` on `ether2` |
+| PC address | `show ip` on PC1: `192.168.10.10/24`, same subnet as the router |
+| ARP | `/ip arp print`: does the router know PC1's MAC address? |
+| Route | `/ip route print`: connected route `192.168.10.0/24` via `ether2` |
 
 ## Lessons learned
 

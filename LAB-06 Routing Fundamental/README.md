@@ -3,13 +3,85 @@
 **Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
 **Skills:** static routing, NAT exemption, two-site firewall policy, DNS forwarding, DHCP reservation, management hardening
 
-## Overview
+## In plain words
+
+A company with a head office and a branch office wants both offices to share one network. This lab adds a branch router, teaches each router the way to the other office, protects the branch the same way as the head office, lets both offices look up names, and locks down who may manage the routers.
+
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Told each router where the other office's network is | Static routes HQ ↔ BRANCH |
+| 2 | Fixed the shared link addresses so they never change | ISP reserves HQ's address and keeps BRANCH's out of its pool |
+| 3 | Let the branch reach the head office without address translation | Allow rule and NAT exemption on HQ |
+| 4 | Let office computers look up names | DNS forwarding on HQ and BRANCH |
+| 5 | Gave the branch its own firewall and NAT | Same policy as HQ |
+| 6 | Closed unused management doors on all routers | Only WinBox and SSH, only from the management network |
+| 7 | Tested everything | PCs reach each other and resolve `isp.lab` |
+
+## Theory
+
+### Routing and static routes
+
+**Routing** is choosing the next router on the way to a destination network. A router knows its own networks (connected routes). For any other network it needs a **route**. A **static route** is written by hand: destination network plus **next hop** (the neighbour router to send it to). Flag `As` means active static.
+
+Every path needs a route in both directions: HQ needs a route to the BRANCH LAN, and BRANCH needs one back to the HQ LAN.
+
+### Longest match beats the default route
+
+BRANCH has a default route to the ISP and a specific route to `192.168.10.0/24`. Traffic to the HQ LAN uses the more specific `/24` route; everything else uses the default route.
+
+### Transit network
+
+`192.168.100.0/24` connects ISP, HQ and BRANCH through one switch. Traffic between HQ and BRANCH crosses this **transit network** directly, without passing through the ISP router.
+
+### Forward rules for a second site
+
+HQ's LAB-04 firewall drops every new forwarded connection except office → provider. A new rule above that drop accepts new connections from the BRANCH LAN to the HQ LAN.
+
+### NAT exemption
+
+HQ masquerades everything that leaves `ether3`, which would also hide HQ's addresses from BRANCH. A `srcnat` rule with action **accept** above the masquerade lets HQ → BRANCH traffic keep its original address.
+
+### DHCP reservation
+
+A **reserved** (static) lease ties one address to one device. The ISP reserves `.254` for HQ so that BRANCH's static route to HQ never breaks, and its pool stops at `.200` so it never hands out BRANCH's static `.253`.
+
+### DNS forwarding
+
+A router with **allow remote requests** answers DNS queries from its LAN and forwards what it does not know to its upstream server (the ISP). The firewall must also accept DNS (UDP and TCP port 53) from the LAN.
+
+### Management hardening
+
+Every running service is a way in. Unused services (Telnet, FTP, web, API) are switched off; WinBox and SSH accept logins only from the management network; neighbour discovery and MAC access are limited to the management port through an **interface list**.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **HQ / BRANCH** | Head office router and branch office router. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **LAN / WAN** | An office network / the link towards the provider. |
+| **Switch** | A device that joins several cables into one network. |
+| **IP address, `/24`, `/32`** | A device's address; `/24` is a network of 254 hosts, `/32` exactly one address. |
+| **Gateway** | The router a device sends traffic to when the destination is in another network. |
+| **DHCP, pool, lease** | Automatic addressing; the range handed out; one loaned address. |
+| **DNS** | Turns names such as `isp.lab` into IP addresses. |
+| **Port 53** | The network port DNS uses. |
+| **Firewall rule, chain** | An allow or drop decision; `input` is traffic to the router, `forward` traffic through it. |
+| **NAT, masquerade** | Changing the sender address on the way out. |
+| **Service** | A program on the router that waits for logins, such as WinBox or SSH. |
+| **Interface list** | A named group of interfaces used in settings and rules. |
+| **ARP** | How a device finds the hardware address for an IP address; the first pings can be lost while it runs. |
+| **TTL** | A hop counter; `ttl=62` means two routers on the path. |
+| **Safe Mode** | Undoes changes if the session to the router is lost. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## Topology
 
 LAB-06 adds a second site. **CHR-BRANCH-1** joins the transit network `192.168.100.0/24` next to HQ, and both LANs reach each other through **static routes**. HQ keeps its firewall and NAT from earlier labs with two narrow additions. BRANCH gets the same security policy as HQ, both sites resolve names through DNS, and all three routers accept management only from the management network.
 
 ![LAB-06 GNS3 topology: ISP, HQ and BRANCH on one transit switch](<Topology.png>)
 
-## Addressing
+### Addressing
 
 | Device | Interface | Address | Role |
 |---|---|---|---|

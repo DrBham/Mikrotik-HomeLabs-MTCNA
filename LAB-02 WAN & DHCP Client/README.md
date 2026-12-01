@@ -3,7 +3,65 @@
 **Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
 **Skills:** simulated ISP, DHCP server, DHCP client on WAN, dynamic default route, DNS basics
 
-## Overview
+## In plain words
+
+An office router has two sides: the office network (LAN) and the link to the Internet provider (WAN). Providers usually hand out the WAN address automatically. This lab adds a second router that plays the provider and lets the office router receive its Internet address, gateway and DNS server automatically.
+
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Built a router that plays the Internet provider (ISP) | `192.168.100.1` with a DHCP server |
+| 2 | Turned on automatic addressing on the HQ WAN port | HQ received `192.168.100.254/24` |
+| 3 | Checked what came with the address | Default gateway and DNS server `192.168.100.1` |
+| 4 | Tested the WAN | HQ reached the ISP, a simulated outside host and a test name |
+| 5 | Checked the office network | PC1 still reaches the router |
+
+## Theory
+
+### LAN and WAN
+
+The **LAN** (Local Area Network) is the office network behind the router. The **WAN** (Wide Area Network) is the link towards the provider and the Internet. HQ uses `ether2` for the LAN and `ether3` for the WAN.
+
+### DHCP server and client
+
+**DHCP** (Dynamic Host Configuration Protocol) hands out network settings automatically. A **DHCP server** owns a **pool** of addresses; a **DHCP client** asks for one and receives:
+
+- an IP address with its prefix,
+- a **default gateway**,
+- one or more **DNS servers**,
+- a **lease time**: how long it may keep the address before renewing.
+
+A client whose request succeeded shows the status `bound`.
+
+### Default route
+
+The **default route** `0.0.0.0/0` matches every destination that has no more specific route. The DHCP client adds it automatically (flag `d`), pointing to the gateway `192.168.100.1`. A default route only names the next hop; it does not prove that the far end can reach anything beyond.
+
+### DNS
+
+**DNS** (Domain Name System) turns names such as `lab02.test` into IP addresses. The router asks the DNS server it received from DHCP. A failing name lookup and a failing ping by IP are different problems, so ping by IP first.
+
+### Simulated ISP
+
+The ISP router has no real upstream. `8.8.8.1` and `lab02.test` existed only on it for testing, so these tests prove the path inside the lab, not public Internet access.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **CHR** | Cloud Hosted Router: MikroTik RouterOS running as a virtual machine. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **WinBox / CLI** | MikroTik's graphical tool / configuring by typing commands. |
+| **Interface, `etherX`** | A network port on the router. |
+| **IP address, `/24`** | A device's address; `/24` means the first three numbers name the network. |
+| **Gateway** | The router a device sends traffic to when the destination is in another network. |
+| **Route, connected route** | An entry telling the router where a network is; connected routes appear by themselves for directly attached networks. |
+| **Ping** | A test message that asks another device to answer. |
+| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## Topology
 
 LAB-02 adds a second router, **CHR-ISP-1**, that plays the role of an Internet provider. The ISP runs a DHCP server; the HQ router gets its WAN address, default gateway, and DNS server from it with a DHCP client. The LAN from LAB-01 keeps working.
 
@@ -12,7 +70,7 @@ LAB-02 adds a second router, **CHR-ISP-1**, that plays the role of an Internet p
 > [!NOTE]
 > The ISP has no real upstream. Tests here prove reachability inside the lab, not public Internet access.
 
-## Addressing
+### Addressing
 
 | Device | Interface | Address | Role |
 |---|---|---|---|

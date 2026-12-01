@@ -3,13 +3,85 @@
 **Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
 **Skills:** stateful filtering, `input`/`forward`/`output` chains, connection states, rule order
 
-## Overview
+## In plain words
+
+A router without a firewall lets anyone try to log in to it and lets any traffic pass through it. This lab adds a basic firewall to the office router: it lets replies through, lets the office reach the provider, lets the administrator manage the router, and blocks everything else.
+
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Dropped broken packets | Rules 0 and 1 |
+| 2 | Let replies to existing connections through | Rules 2 and 3 |
+| 3 | Allowed only the needed new traffic | Office → provider, management, ping from the office |
+| 4 | Dropped every other new connection | Rules 5 and 8 |
+| 5 | Tested that the network still works | Office, provider, management and NAT all still work |
+
+## Theory
+
+### Firewall and packet filtering
+
+A **firewall** checks every packet against a list of **rules** and decides to **accept** (let it pass) or **drop** (discard it silently). RouterOS keeps these rules in **IP → Firewall → Filter Rules**.
+
+### Chains
+
+Packets are sorted into **chains** by where they are going:
+
+| Chain | Traffic | Example in this lab |
+|---|---|---|
+| `input` | To the router itself | PC1 pings `192.168.10.1` |
+| `forward` | Through the router | PC1 pings the ISP `192.168.100.1` |
+| `output` | From the router itself | HQ pings the ISP |
+
+An `input` rule never filters `forward` traffic, and the other way round.
+
+### Rule order
+
+Rules in a chain are read from top to bottom. The **first matching rule** decides; later rules are not checked for that packet. A general "drop" placed too high blocks everything below it.
+
+### Connection tracking and states
+
+The router remembers every connection, so each packet has a **state**:
+
+| State | Meaning |
+|---|---|
+| `new` | First packet of a connection |
+| `established` | Part of a connection already seen in both directions |
+| `related` | A new connection that belongs to an existing one |
+| `invalid` | A packet the router cannot place in any connection |
+
+A **stateful firewall** uses these states: accept `established,related` early, decide carefully about `new`, drop `invalid`. Replies then pass without opening the network to new connections from outside.
+
+### Default deny
+
+The last rule of each chain drops every `new` connection that no rule above allowed. Only traffic that is explicitly permitted gets through.
+
+### Safe Mode
+
+**Safe Mode** undoes all changes if the session to the router is lost, for example when a new rule blocks the administrator. It is the usual safety net when editing a firewall.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **LAN / WAN** | The office network / the link towards the provider. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **Management network** | The separate network (`192.168.56.0/24`) used only to log in to the routers. |
+| **IP address, `/24`** | A device's address; `/24` means the first three numbers name the network. |
+| **Interface, `etherX`** | A network port on the router. |
+| **ICMP, ping** | The protocol behind ping, a test message that asks another device to answer. |
+| **NAT, masquerade** | Changing the sender address on the way out (from LAB-03). |
+| **Counter** | Number of packets and bytes a rule has matched. |
+| **DHCP client, `bound`** | Automatic address on the WAN; `bound` means it received one. |
+| **WinBox** | MikroTik's graphical tool for configuring a router. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## Topology
 
 Until LAB-03 the HQ router accepted everything. LAB-04 adds a basic **stateful firewall**: replies to existing connections pass, the LAN may start connections toward the WAN, the management network may reach the router, and every other new connection is dropped. LAN, WAN, management, and NAT from the earlier labs keep working.
 
 ![LAB-04 GNS3 topology: CHR-ISP-1, CHR-HQ-1 and PC1](<Topology.png>)
 
-## Addressing
+### Addressing
 
 | Device | Interface | Address | Role |
 |---|---|---|---|
@@ -27,16 +99,6 @@ Until LAB-03 the HQ router accepted everything. LAB-04 adds a basic **stateful f
 | HQ addresses | HQ routes |
 |---|---|
 | ![HQ IP addresses](<IP Address.png>) | ![HQ routing table](<Routing Table.png>) |
-
-## Which chain sees which packet
-
-| Chain | Traffic | Example in this lab |
-|---|---|---|
-| `input` | To the router itself | PC1 pings `192.168.10.1` |
-| `forward` | Through the router | PC1 pings the ISP `192.168.100.1` |
-| `output` | From the router itself | HQ pings the ISP |
-
-Rules are read top to bottom inside each chain. An `input` rule never filters `forward` traffic.
 
 ## Policy
 

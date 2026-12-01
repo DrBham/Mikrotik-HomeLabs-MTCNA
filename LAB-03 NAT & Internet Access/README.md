@@ -3,7 +3,61 @@
 **Status:** Completed · **Platform:** GNS3, MikroTik CHR (RouterOS 7.21.5), VPCS, WinBox
 **Skills:** source NAT, masquerade, NAT counters, connection tracking, routing vs NAT
 
-## Overview
+## In plain words
+
+Office computers use private addresses that the Internet does not route. Before their traffic leaves the office, the router swaps the private sender address for its own WAN address and swaps it back on the replies. This is called NAT. This lab adds that one rule and proves that PC1 can now reach the provider.
+
+| Step | What was done | Result |
+|---|---|---|
+| 1 | Added one NAT rule (masquerade) on the WAN port | Traffic leaving `ether3` carries the router's WAN address |
+| 2 | Tested PC1 towards the provider | PC1 reached `192.168.100.1` |
+| 3 | Checked the rule counter and connection table | Counter rose; connections show the NAT flag |
+| 4 | Tested an outside address that no longer exists | `Destination network unreachable`, as expected |
+
+## Theory
+
+### Private addresses
+
+Some address ranges are reserved for private networks: `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. All lab networks use them. Devices on the Internet do not route back to private addresses, so traffic from them needs NAT on the way out.
+
+### NAT, source NAT and masquerade
+
+**NAT** (Network Address Translation) changes addresses in packets as they pass the router.
+
+- **Source NAT (`srcnat`)** changes the **sender** address. The destination stays the same.
+- **Masquerade** is source NAT that always uses the current address of the outgoing interface. It suits a WAN whose address comes from DHCP and may change.
+
+NAT means "address translation", not "private to public". In this lab both the original (`192.168.10.10`) and the translated address (`192.168.100.254`) are private.
+
+### Connection tracking
+
+The router keeps a **connection table**. For every flow it remembers the original and the translated addresses, so replies can be changed back and delivered to PC1. Flag `s` in the table marks a source-NAT connection.
+
+### Routing vs NAT
+
+Routing decides **where** a packet goes; NAT only changes its **addresses**. The default route still picks the exit, and the masquerade rule then rewrites the sender.
+
+### Rule counters
+
+Every NAT and firewall rule counts the packets and bytes it matched. A counter that rises while PC1 pings proves the rule is used. A counter at zero is only a problem for traffic that should match: PC1 → `192.168.10.1` never leaves `ether3`, so it does not.
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| **Router** | A device that connects networks and forwards traffic between them. |
+| **ISP** | Internet Service Provider; here a CHR router playing that role. |
+| **LAN / WAN** | The office network / the link towards the provider. |
+| **IP address** | A device's address in a network, for example `192.168.10.10`. |
+| **Interface, `etherX`** | A network port on the router. |
+| **Default route** | The route used for every destination with no more specific route. |
+| **Ping, TTL** | A test message; TTL is a hop counter that each router lowers by one, so `ttl=63` means one router on the path. |
+| **ARP** | How a device finds the hardware (MAC) address that belongs to an IP address. |
+| **VPCS** | A very small simulated PC in GNS3. |
+| **GNS3** | Software that simulates a network of routers and PCs on one computer. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## Topology
 
 In LAB-02 only the HQ router could reach the ISP. LAB-03 lets the LAN client PC1 reach the ISP too by adding one **source NAT (masquerade)** rule on the HQ WAN port. Connection tracking and rule counters prove that PC1's traffic is translated.
 
@@ -12,7 +66,7 @@ In LAB-02 only the HQ router could reach the ISP. LAB-03 lets the LAN client PC1
 > [!NOTE]
 > The ISP has no real upstream, so "Internet access" here means reaching the simulated ISP at `192.168.100.1`.
 
-## Addressing
+### Addressing
 
 | Device | Interface | Address | Role |
 |---|---|---|---|
