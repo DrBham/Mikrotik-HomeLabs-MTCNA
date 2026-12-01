@@ -1,5 +1,4 @@
 # 2026-08-28 15:49:08 by RouterOS 7.21.5
-# system id = QDNvwgrnPIO
 #
 /interface ethernet
 set [ find default-name=ether1 ] disable-running-check=no

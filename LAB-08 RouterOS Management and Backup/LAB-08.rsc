@@ -1,5 +1,4 @@
 # 2026-11-30 21:55:32 by RouterOS 7.21.5
-# system id = QDNvwgrnPIO
 #
 /interface bridge
 add arp=reply-only comment="HQ LAN" name=bridge-lan
