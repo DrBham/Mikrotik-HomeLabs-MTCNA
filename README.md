@@ -41,7 +41,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 08 | [RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Users and groups, NTP, scheduled backup, restore | ✅ Done | recorded |
 | 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ, destinations, limit-at | ✅ Done | recorded |
 | 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | ✅ Done | recorded |
-| 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP VPN, IP Cloud, Back to Home, distance, ECMP | 🔜 Planned | traced |
+| 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP VPN, IP Cloud, Back to Home, distance, ECMP | 🚧 In progress (part A done) | recorded / traced |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | 🔜 Planned | traced |
 | 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, client isolation | 🔜 Planned | traced |
 | 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | 🔜 Planned | traced |

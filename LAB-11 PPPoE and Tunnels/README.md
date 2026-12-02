@@ -1,6 +1,6 @@
 # LAB-11 — PPPoE, VPN and Routing Choices
 
-**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
+**Status:** In progress — part A done (2026-12-02); parts B–D planned · **Evidence:** part A `recorded`; parts B–D `traced` from RouterOS documentation and not yet run
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox, Windows VPN client; hAP lite with Internet for part C
 **Skills:** MTCNA Module 8 (PPP, PPPoE, L2TP VPN, IP Cloud, Back to Home) and the Module 4 topics still missing (administrative distance, longest prefix match, ECMP)
 
@@ -17,11 +17,24 @@ Laptop (Windows VPN client) ── 192.168.56.0/24 ── HQ ether1
 HQ ether3 ── PPPoE ── ISP ether2 (PPPoE server)
 ```
 
-## 🔧 Part A — PPPoE (Module 8)
+## ✅ Part A — PPPoE (Module 8, done)
 
-### A1. PPP profile and secret on the ISP
+**PPPoE** (Point-to-Point Protocol over Ethernet) is how many providers connect customers: the customer router logs in with a username and password before it gets an address and a default route. The provider can then identify, bill and disconnect each customer. Its parts:
 
-A **PPP profile** holds shared settings (addresses, DNS); a **PPP secret** is one customer's login.
+| Part | Holds |
+|---|---|
+| **PPP profile** | Shared settings: the provider's own address, the pool for customers, DNS |
+| **PPP secret** | One customer's login: name, password, service, profile |
+| **PPPoE server** | The service on the provider port, with a **service name** clients look for |
+| **Active connections** | Customers that are logged in right now |
+
+PPPoE adds an 8-byte header, so the link's MTU (largest packet) drops from 1,500 to **1,492** bytes.
+
+All results in this part are `recorded` from the lab run on 2026-12-02.
+
+### A1. Pool, profile and secret (ISP)
+
+WinBox: **IP → Pool**, **PPP → Profiles**, **PPP → Secrets**.
 
 ```routeros
 /ip pool add name=PPPOE-POOL ranges=10.10.10.10-10.10.10.20
@@ -29,16 +42,30 @@ A **PPP profile** holds shared settings (addresses, DNS); a **PPP secret** is on
 /ppp secret add name=hq-pppoe password=<PPPOE_PASSWORD> service=pppoe profile=PPPOE-PROFILE
 ```
 
-### A2. PPPoE server with a service name
+| Pools | Profile |
+|---|---|
+| ![Pools ISP-POOL and PPPOE-POOL 10.10.10.10-20](<ISP - IP Pool.png>) | ![PPPOE-PROFILE with local 10.10.10.1 and remote PPPOE-POOL](<ISP - PPP Profile.png>) |
+
+| Profiles list | Secret (password hidden) |
+|---|---|
+| ![Profiles list with PPPOE-PROFILE](<ISP - PPP Profiles.png>) | ![Secret hq-pppoe, service pppoe, profile PPPOE-PROFILE](<ISP - PPP Secret.png>) |
+
+![Secrets list with hq-pppoe, password hidden](<ISP - PPP Secrets List.png>)
+
+### A2. PPPoE server (ISP)
+
+WinBox: **PPP → PPPoE Servers → New**.
 
 ```routeros
 /interface pppoe-server server add service-name=ISP-PPPOE interface=ether2 \
     default-profile=PPPOE-PROFILE one-session-per-host=yes disabled=no
 ```
 
-### A3. PPPoE client on HQ
+![PPPoE service ISP-PPPOE on ether2 with PPPOE-PROFILE](<ISP - PPPoE Server.png>)
 
-HQ keeps its DHCP address on `ether3` (BRANCH routes to it), but the default route moves to the PPPoE link.
+### A3. PPPoE client (HQ)
+
+HQ keeps its DHCP address on `ether3` (BRANCH routes to `.254`), but no longer takes its default route from DHCP. The PPPoE client brings the default route instead, and joins the `WAN` interface list from LAB-10, so the existing firewall and masquerade rules cover it automatically.
 
 ```routeros
 /ip dhcp-client set [find interface=ether3] add-default-route=no
@@ -47,18 +74,59 @@ HQ keeps its DHCP address on `ether3` (BRANCH routes to it), but the default rou
 /interface list member add list=WAN interface=pppoe-out1
 ```
 
-(The `WAN` list comes from LAB-10; if LAB-10 is not done, add a masquerade rule for `pppoe-out1`.)
+| DHCP client: no default route | PPPoE client on `ether3` |
+|---|---|
+| ![DHCP client ether3 bound, Add Default Route no](<HQ - DHCP Client No Default Route.png>) | ![pppoe-out1 on ether3](<HQ - PPPoE Client General.png>) |
 
-### A4. Check
+| Dial out (password hidden) | `pppoe-out1` in the `WAN` list |
+|---|---|
+| ![Service ISP-PPPOE, user hq-pppoe, add default route, use peer DNS](<HQ - PPPoE Client Dial Out.png>) | ![Interface list member WAN pppoe-out1](<HQ - Interface List WAN pppoe-out1.png>) |
 
-| Where | Check | Expected |
+### A4. Check the connection
+
+| ISP: active connection | HQ: `pppoe-out1` running, MTU 1492 |
+|---|---|
+| ![hq-pppoe connected with address 10.10.10.20](<ISP - PPP Active Connections.png>) | ![Interfaces with pppoe-out1 running, actual MTU 1492](<HQ - Interfaces pppoe-out1.png>) |
+
+![HQ routes: default route via pppoe-out1, 10.10.10.1/32 connected](<HQ - Routes PPPoE.png>)
+
+```text
+PC1> ping 10.10.10.1
+```
+
+![PC1 reaches 10.10.10.1 through the PPPoE link, 5 of 5](<PC1 - Ping PPPoE Gateway.png>)
+
+### A5. Wrong service name
+
+The client's service name is changed to `WRONG`. No server offers that name, so the link drops, the default route disappears and the ISP shows no active connection.
+
+![Dial out with service WRONG, password hidden](<HQ - PPPoE Client Wrong Service.png>)
+
+| `pppoe-out1` down | Status `connecting...` |
+|---|---|
+| ![pppoe-out1 without the running flag](<HQ - PPPoE Client Down.png>) | ![Status connecting, link downs 2](<HQ - PPPoE Status Connecting.png>) |
+
+| HQ routes without the default route | ISP: no active connection |
+|---|---|
+| ![Routes without 0.0.0.0/0](<HQ - Routes Without PPPoE.png>) | ![Active connections empty](<ISP - PPP Active Connections Empty.png>) |
+
+Setting the service back to `ISP-PPPOE` restores the link.
+
+### Part A results
+
+| Test | Result |
+|---|---|
+| HQ PPPoE login | `hq-pppoe` connected, address `10.10.10.20` |
+| HQ default route | `0.0.0.0/0` via `pppoe-out1` (flag `DAv`) |
+| Link MTU | 1,492 |
+| PC1 → `10.10.10.1` | 5/5 replies, `ttl=63` |
+| Service name `WRONG` | Status `connecting...`, no default route, no active connection |
+
+### Part A troubleshooting
+
+| Symptom | Cause | Solution |
 |---|---|---|
-| ISP | **PPP → Active Connections** | `hq-pppoe`, address from `10.10.10.10-20` |
-| HQ | **Interfaces** | `pppoe-out1` running, MTU 1480 |
-| HQ | **IP → Routes** | `0.0.0.0/0` via `pppoe-out1` |
-| PC1 | `ping 10.10.10.1` | Replies through the PPPoE link |
-
-Then test **service-name matching**: change the client's service name to `WRONG`. Expected: the client stays `searching for server`, because no PPPoE server offers that name. Set it back.
+| First dial-out showed `failed to authenticate ourselves to peer` | Not isolated in the capture; the client connected about two minutes later with the same settings | If it persists, compare the secret's name, password and service with the client |
 
 ## 🔧 Part B — Remote access VPN with L2TP (Module 8)
 
