@@ -1,16 +1,16 @@
 # LAB-12 — Network Tools and Troubleshooting
 
-**Status:** Planned — guide ready, not yet performed · **Evidence:** none yet; commands are `traced` from RouterOS documentation and earlier labs and have not been run
+**Status:** Step 1 (Netwatch) completed 2026-12-03; steps 2-13 and break-fix planned · **Evidence:** step 1 `recorded`; the rest `traced` from RouterOS documentation and earlier labs and not yet run
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox, Wireshark
 **Skills (MTCNA Module 9):** Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, resources, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, readable configuration; plus structured break-fix diagnosis
 
 ## 📝 Goal
 
-Learn the RouterOS tools that show what the network is doing, then use them to find faults injected on purpose. Builds on the LAB-06 topology (HQ, BRANCH, ISP, PC1, PC2).
+Learn the RouterOS tools that show what the network is doing, then use them to find faults injected on purpose. Builds on the LAB-06 topology (HQ, BRANCH, ISP, PC1, PC2) as left at the end of LAB-11 (HQ reaches the ISP over PPPoE).
 
 ## 🗺️ Topology
 
-None. Use the LAB-06 topology as it is. Take a backup on HQ and BRANCH first:
+None. Use the LAB-06 topology as left by LAB-11. Take a backup on HQ and BRANCH first:
 
 ```routeros
 /system backup save name=before-lab12
@@ -20,7 +20,9 @@ None. Use the LAB-06 topology as it is. Take a backup on HQ and BRANCH first:
 
 ### 1. Netwatch: alert when BRANCH goes down
 
-On HQ:
+**Netwatch** pings a host at a set interval. When the host stops answering, it marks it `down` and runs the *On Down* script; when it answers again, it marks it `up` and runs the *On Up* script. Here both scripts write a line to the log.
+
+On HQ (WinBox: **Tools → Netwatch → New**):
 
 ```routeros
 /tool netwatch add host=192.168.20.1 interval=10s type=simple comment="BRANCH LAN" \
@@ -28,8 +30,45 @@ On HQ:
     down-script=":log warning \"NETWATCH: BRANCH 192.168.20.1 down\""
 ```
 
-Test: on BRANCH run `/interface disable ether3`, wait 20 s, then `/interface enable ether3`.
-Expected on HQ: `/tool netwatch print` shows `down` then `up`, and `/log print where message~"NETWATCH"` shows both entries.
+In the CLI the script sits inside quotes, so its own quotes are written `\"`. In WinBox the **Up** and **Down** tabs take the script as it is: `:log info "NETWATCH: BRANCH 192.168.20.1 up"`.
+
+| Host tab | On Up | On Down |
+|---|---|---|
+| ![Netwatch host 192.168.20.1, type simple, interval 10 s](<HQ - Netwatch Host.png>) | ![On Up script](<HQ - Netwatch On Up.png>) | ![On Down script](<HQ - Netwatch On Down.png>) |
+
+Test: on BRANCH, disable the link to HQ, wait about 20 s, then enable it again.
+
+```routeros
+/interface disable ether3
+/interface enable ether3
+```
+
+| BRANCH ether3 disabled | HQ Netwatch: down |
+|---|---|
+| ![BRANCH ether3 disabled](<BRANCH - ether3 Disabled.png>) | ![Netwatch down since 01:16:47](<HQ - Netwatch Down.png>) |
+
+| BRANCH ether3 enabled | HQ Netwatch: up |
+|---|---|
+| ![BRANCH ether3 enabled](<BRANCH - ether3 Enabled.png>) | ![Netwatch up since 01:18:54](<HQ - Netwatch Up.png>) |
+
+| Log after the link went down | Log after the link came back |
+|---|---|
+| ![Log: event down and NETWATCH down warning](<HQ - Netwatch Log Down.png>) | ![Log: event up and NETWATCH up info](<HQ - Netwatch Log Up.png>) |
+
+**Result (`recorded` 2026-12-03):** Netwatch went `down` at 01:16:47, about 10 s after ether3 was disabled, and `up` at 01:18:54. The log shows `event down` with the warning line, then `event up` with the info line.
+
+Progress saved with an export and backup on both routers:
+
+```routeros
+/export file=LAB-12-HQ
+/system backup save name=LAB-12-HQ
+/export file=LAB-12-BRANCH
+/system backup save name=LAB-12-BRANCH
+```
+
+| HQ | BRANCH |
+|---|---|
+| ![HQ export and backup](<HQ - Backup & Export.png>) | ![BRANCH export and backup](<BRANCH - Backup & Export.png>) |
 
 ### 2. Torch: see live traffic
 
@@ -194,7 +233,7 @@ Verify    : the test that now passes
 
 ## ✅ Done when
 
-- [ ] Netwatch logs BRANCH down and up.
+- [x] Netwatch logs BRANCH down and up.
 - [ ] Wireshark shows the original source `192.168.10.100` toward BRANCH.
 - [ ] Firewall drops are logged to disk.
 - [ ] All six faults diagnosed and written up with the template.
