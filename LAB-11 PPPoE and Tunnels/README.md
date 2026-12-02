@@ -1,6 +1,6 @@
 # LAB-11 — PPPoE, VPN and Routing Choices
 
-**Status:** In progress — part A done (2026-12-02); parts B–D planned · **Evidence:** part A `recorded`; parts B–D `traced` from RouterOS documentation and not yet run
+**Status:** In progress — parts A and B done (2026-12-02/03); parts C–D planned · **Evidence:** parts A–B `recorded`; parts C–D `traced` from RouterOS documentation and not yet run
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox, Windows VPN client; hAP lite with Internet for part C
 **Skills:** MTCNA Module 8 (PPP, PPPoE, L2TP VPN, IP Cloud, Back to Home) and the Module 4 topics still missing (administrative distance, longest prefix match, ECMP)
 
@@ -128,26 +128,80 @@ Setting the service back to `ISP-PPPOE` restores the link.
 |---|---|---|
 | First dial-out showed `failed to authenticate ourselves to peer` | Not isolated in the capture; the client connected about two minutes later with the same settings | If it persists, compare the secret's name, password and service with the client |
 
-## 🔧 Part B — Remote access VPN with L2TP (Module 8)
+## ✅ Part B — Remote access VPN with L2TP (Module 8, done)
 
-A laptop outside the office connects to HQ with an **L2TP/IPsec VPN** and gets an address inside. Quick Set on a home router does the same with one tick box (see Part C); here the parts are configured one by one.
+A **VPN** (Virtual Private Network) builds a private tunnel across another network, so a laptop away from the office works as if it were plugged into the office LAN. **L2TP** (Layer 2 Tunnelling Protocol) carries the tunnel; **IPsec** encrypts it with a **pre-shared key** that both ends know. The laptop logs in with a PPP secret, receives an address from a VPN pool, and reaches PC1 through HQ.
+
+In this lab the laptop sits on the management network `192.168.56.0/24` and plays an employee working from home. All results in this part are `recorded` from the lab run on 2026-12-03.
+
+### B1. Pool, profile and secret (HQ)
+
+The VPN uses its own subnet `10.20.20.0/24`, so PC1 answers through its gateway HQ.
 
 ```routeros
 /ip pool add name=VPN-POOL ranges=10.20.20.10-10.20.20.20
-/ppp profile add name=VPN-PROFILE local-address=10.20.20.1 remote-address=VPN-POOL dns-server=192.168.10.1
+/ppp profile add name=VPN-PROFILE local-address=10.20.20.1 remote-address=VPN-POOL
 /ppp secret add name=laptop password=<VPN_PASSWORD> service=l2tp profile=VPN-PROFILE
-/interface l2tp-server server set enabled=yes use-ipsec=required ipsec-secret=<IPSEC_PSK>
-/ip firewall filter add chain=forward action=accept connection-state=new     src-address=10.20.20.0/24 dst-address=192.168.10.0/24 comment="VPN to LAN"     place-before=[find comment="Drop other new forward"]
 ```
 
-The VPN uses its own subnet `10.20.20.0/24`, so PC1 answers through its gateway HQ; the new forward rule lets VPN users reach the LAN.
-
-On Windows: **Settings → Network → VPN → Add**, type **L2TP/IPsec with pre-shared key**, server `192.168.56.108`, the pre-shared key and the `laptop` login.
-
-| Check | Expected |
+| Pool | Profile |
 |---|---|
-| HQ **PPP → Active Connections** | `laptop` with an address from `VPN-POOL` |
-| Laptop `ping 192.168.10.100` | PC1 answers through the VPN |
+| ![VPN-POOL 10.20.20.10-20](<HQ - IP Pool VPN.png>) | ![VPN-PROFILE with local 10.20.20.1 and remote VPN-POOL](<HQ - PPP Profile VPN.png>) |
+
+![Secret laptop, service l2tp, password hidden](<HQ - PPP Secret laptop.png>)
+
+### B2. L2TP server with IPsec (HQ)
+
+WinBox: **PPP → Interface → L2TP Server** (in the Configuration panel on the right, not under **New**).
+
+```routeros
+/interface l2tp-server server set enabled=yes use-ipsec=required ipsec-secret=<IPSEC_PSK>
+```
+
+![L2TP server enabled, Use IPsec required, IPsec secret hidden](<HQ - L2TP Server.png>)
+
+### B3. Let VPN users reach the LAN (HQ)
+
+The `forward` chain drops new connections that no rule allows, so VPN clients get their own accept rule above that drop.
+
+```routeros
+/ip firewall filter add chain=forward action=accept connection-state=new \
+    src-address=10.20.20.0/24 dst-address=192.168.10.0/24 comment="VPN to LAN" \
+    place-before=[find comment="Drop other new forward"]
+```
+
+| Rule | Rule order |
+|---|---|
+| ![VPN to LAN: forward, src 10.20.20.0/24, dst 192.168.10.0/24](<HQ - Firewall VPN to LAN.png>) | ![VPN to LAN above Drop other new forward](<HQ - Firewall Rule Order VPN.png>) |
+
+### B4. Connect from Windows
+
+**Settings → Network & internet → VPN → Add VPN**: server `192.168.56.108`, type **L2TP/IPsec with pre-shared key**, sign-in with user name and password.
+
+| VPN settings (key masked) | Connected |
+|---|---|
+| ![Windows VPN: server 192.168.56.108, L2TP/IPsec, user laptop](<Laptop - VPN Settings.png>) | ![Windows VPN connected](<Laptop - VPN Connected.png>) |
+
+### B5. Check
+
+HQ shows the laptop logged in over L2TP with an encrypted session and the address `10.20.20.20`:
+
+![Active connection laptop, service l2tp, encoding cbc(aes...), address 10.20.20.20](<HQ - PPP Active Connections VPN.png>)
+
+From the laptop, PC1 answers through the tunnel (`TTL=63`, one router on the way):
+
+```text
+C:\> ping 192.168.10.100
+```
+
+![Laptop ping to PC1 over the VPN, 4 of 4](<Laptop - Ping PC1 Over VPN.png>)
+
+### Part B results
+
+| Test | Result |
+|---|---|
+| VPN login `laptop` | Connected over L2TP/IPsec, address `10.20.20.20` |
+| Laptop → PC1 `192.168.10.100` | 4/4 replies, `TTL=63` (first reply 3,011 ms while the tunnel settled) |
 
 ## 🔧 Part C — IP Cloud and Back to Home (Module 8, hAP lite with Internet)
 
