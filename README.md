@@ -6,8 +6,8 @@
 
 ![RouterOS](https://img.shields.io/badge/MikroTik-RouterOS%207.21.5-2563eb?style=flat-square)
 ![GNS3](https://img.shields.io/badge/GNS3-2.2.61-0f766e?style=flat-square)
-![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--10-16a34a?style=flat-square)
-![Planned](https://img.shields.io/badge/Planned-LAB--11%20to%20LAB--14-ca8a04?style=flat-square)
+![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--11-16a34a?style=flat-square)
+![Planned](https://img.shields.io/badge/Planned-LAB--12%20to%20LAB--14-ca8a04?style=flat-square)
 
 </div>
 
@@ -41,7 +41,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 08 | [RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Users and groups, NTP, scheduled backup, restore | ✅ Done | recorded |
 | 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ, destinations, limit-at | ✅ Done | recorded |
 | 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | ✅ Done | recorded |
-| 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP VPN, IP Cloud, Back to Home, distance, ECMP | 🚧 In progress (parts A–B done) | recorded / traced |
+| 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP/IPsec VPN, distance, longest prefix, ECMP (IP Cloud and Back to Home planned) | ✅ Done (part C planned) | recorded |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | 🔜 Planned | traced |
 | 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, client isolation | 🔜 Planned | traced |
 | 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | 🔜 Planned | traced |
@@ -62,13 +62,14 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | | Station bridge | ⚪ needs two MikroTik wireless devices |
 | 3. DHCP | DHCP client and server, leases, pool and ranges, ARP modes and table, DNS | ✅ LAB-02, LAB-05, LAB-06, LAB-07 |
 | 4. Routing | Static and default routes, route flags | ✅ LAB-02, LAB-06 |
-| | Administrative distance, longest prefix match, ECMP | 🔜 LAB-11 |
+| | Administrative distance, longest prefix match, ECMP | ✅ LAB-11 |
 | 5. Wireless | 802.11 concepts, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | 🔜 LAB-13 |
 | 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
 | | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | ✅ LAB-10 |
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
 | | Destinations, limit-at, PCQ queue size | ✅ LAB-09 |
-| 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN, IP Cloud, Back to Home | 🔜 LAB-11 |
+| 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN | ✅ LAB-11 |
+| | IP Cloud, Back to Home, Quick Set VPN | 🔜 LAB-11 part C (hAP lite) |
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
 | | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | 🔜 LAB-12 |
 | | Health, Speed Test, e-mail | 🔜 LAB-14 / LAB-12 (need hardware or Internet) |
