@@ -1,6 +1,6 @@
 # LAB-12 — Network Tools and Troubleshooting
 
-**Status:** Tool steps 1–12 completed 2026-12-03; break-fix planned · **Evidence:** steps 1–12 `recorded`; break-fix `traced` and not yet run
+**Status:** Completed 2026-12-03 (tool steps 1–12 and six break-fix faults) · **Evidence:** `recorded`; E-mail and Speed Test (step 13) are theory only
 **Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox, Wireshark
 **Skills (MTCNA Module 9):** Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, resources, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, readable configuration; plus structured break-fix diagnosis
 
@@ -56,19 +56,6 @@ Test: on BRANCH, disable the link to HQ, wait about 20 s, then enable it again.
 | ![Log: event down and NETWATCH down warning](<HQ - Netwatch Log Down.png>) | ![Log: event up and NETWATCH up info](<HQ - Netwatch Log Up.png>) |
 
 **Result (`recorded` 2026-12-03):** Netwatch went `down` at 01:16:47, about 10 s after ether3 was disabled, and `up` at 01:18:54. The log shows `event down` with the warning line, then `event up` with the info line.
-
-Progress saved with an export and backup on both routers:
-
-```routeros
-/export file=LAB-12-HQ
-/system backup save name=LAB-12-HQ
-/export file=LAB-12-BRANCH
-/system backup save name=LAB-12-BRANCH
-```
-
-| HQ | BRANCH |
-|---|---|
-| ![HQ export and backup](<HQ - Backup & Export.png>) | ![BRANCH export and backup](<BRANCH - Backup & Export.png>) |
 
 ### 2. Torch: see live traffic
 
@@ -320,54 +307,217 @@ WinBox: **Make Supout.rif → Start**.
 
 ## 🛠️ Break-fix
 
-Inject the faults below **one at a time, in random order** (ask someone else to pick, or roll a die). Undo each fault before injecting the next one.
+Six faults were injected on HQ **one at a time**, each diagnosed with the tools above and undone before the next one. All results are `recorded` from the lab run on 2026-12-03.
 
-| # | Fault | Inject (router) | Expected symptom |
-|---|---|---|---|
-| 1 | Wrong DHCP gateway option | HQ: `/ip dhcp-server network set [find address="192.168.10.0/24"] gateway=192.168.10.254` | PC1 renews (`ip dhcp`), pings `192.168.10.1` fine, cannot reach PC2 or ISP |
-| 2 | Static route disabled | HQ: `/ip route disable [find dst-address="192.168.20.0/24"]` | PC1 → PC2 fails; HQ sends BRANCH traffic to the ISP |
-| 3 | Allow rule below the drop | HQ: `/ip firewall filter move [find comment="Drop other new forward"] destination=[find comment="LAB06-Allow-Branch-to-HQ"]` (puts the drop above the allow rule) | PC1 → PC2 works, PC2 → PC1 times out |
-| 4 | NAT exemption disabled | HQ: `/ip firewall nat disable [find comment="LAB06-No-NAT-HQ-to-Branch"]` | Source becomes `192.168.100.254` (Torch on `ether3`); BRANCH only forwards from `192.168.10.0/24`, so PC1 → PC2 may fail |
-| 5 | DHCP server off | HQ: `/ip dhcp-server disable DHCP-LAN` | PC1 `ip dhcp` fails; a PC that already has a lease keeps working until it runs out |
-| 6 | DHCP client on the wrong port | HQ: `/ip dhcp-client set [find interface=ether3] interface=ether4` | HQ loses its WAN address and default route; BRANCH loses its next hop `.254` |
+| # | Fault | Inject (HQ) |
+|---|---|---|
+| 1 | Wrong DHCP gateway option | `/ip dhcp-server network set [find address="192.168.10.0/24"] gateway=192.168.10.254` |
+| 2 | Static route disabled | `/ip route disable [find dst-address="192.168.20.0/24"]` |
+| 3 | Drop rule above the allow rule | `/ip firewall filter move [find comment="Drop other new forward"] destination=[find comment="LAB06-Allow-Branch-to-HQ"]` |
+| 4 | NAT exemption disabled | `/ip firewall nat disable [find comment="LAB06-No-NAT-HQ-to-Branch"]` |
+| 5 | DHCP server off | `/ip dhcp-server disable DHCP-LAN` |
+| 6 | DHCP client on the wrong port | `/ip dhcp-client set [find interface=ether3] interface=ether4` |
 
-Record each fault in this format:
+Each fault is written up as **Symptom** (what the user sees), **Evidence** (what the tools showed), **Cause** (the one wrong setting), **Fix** and **Verify**.
+
+### Baseline
+
+Before any fault, PC1 reaches PC2 in two router hops: HQ, then BRANCH. `-P 1` makes VPCS trace with ICMP (its default UDP trace is dropped by the BRANCH firewall).
 
 ```text
-Fault #:
-Symptom   : what the user sees
-Evidence  : commands run and what they showed
-Cause     : the one setting that is wrong
-Fix       : the command that restored it
-Verify    : the test that now passes
+PC1> trace 192.168.20.100 -P 1
 ```
 
-## 📷 Evidence to capture
+![Trace: 192.168.10.1, 192.168.100.253, 192.168.20.100](<PC1 - Trace PC2 Baseline.png>)
 
-| File name | Shows |
+### Fault 1: wrong DHCP gateway
+
+```routeros
+/ip dhcp-server network set [find address="192.168.10.0/24"] gateway=192.168.10.254
+```
+
+| Fault | PC1 renews its lease |
 |---|---|
-| `Netwatch Log.png` | Netwatch down/up entries in `/log` |
-| `Torch.png` | Torch flow on `ether3` |
-| `Traceroute.png` | `/tool traceroute 192.168.20.100` |
-| `Wireshark NAT Exemption.png` | Capture with source `192.168.10.100` |
-| `Firewall Log.png` | `DROP-IN` log entries |
-| `SNMP Walk.png` | Optional `snmpwalk` output |
-| `Graphing.png` | WinBox interface graph for `ether3` |
-| `Break-Fix Fault N.png` | One screenshot per fault (symptom or key evidence) |
-| `LAB-12.rsc` | `/export file=LAB-12` on HQ |
-| `HQ - MAC Ping.png` | Ping by MAC address |
-| `HQ - Profiler.png` | CPU use per process |
-| `HQ - IP Scan.png` | Devices found on the LAN |
-| `HQ - Traffic Monitor.png` | ether3 rate |
-| `HQ - History.png` | Recent changes |
+| ![DHCP network gateway 192.168.10.254](<HQ - Fault 1 DHCP Gateway 254.png>) | ![ip dhcp: GW 192.168.10.254](<PC1 - Fault 1 DHCP Lease.png>) |
 
-## ✅ Done when
+![PC1 pings 192.168.10.1 5/5; ping to PC2: host 192.168.10.254 not reachable](<PC1 - Fault 1 Ping.png>)
 
-- [x] Netwatch logs BRANCH down and up.
-- [x] Wireshark shows the original source `192.168.10.100` toward BRANCH.
-- [x] Firewall drops are logged to disk.
-- [ ] All six faults diagnosed and written up with the template.
-- [ ] README updated with results and status changed to Completed.
+- **Symptom:** PC1 pings its own router `192.168.10.1` but cannot reach PC2.
+- **Evidence:** `show ip` on PC1 lists gateway `192.168.10.254`; VPCS answers `host (192.168.10.254) not reachable`, because no device owns that address.
+- **Cause:** the DHCP network hands out the wrong gateway.
+- **Fix:** set the gateway back to `192.168.10.1`, then `ip dhcp` on PC1.
+- **Verify:** PC1 gets `192.168.10.99`, gateway `192.168.10.1`.
+
+| Gateway restored | PC1 renewed |
+|---|---|
+| ![DHCP network gateway 192.168.10.1](<HQ - Fault 1 DHCP Gateway Restored.png>) | ![ip dhcp: 192.168.10.99 GW 192.168.10.1](<PC1 - Fault 1 DHCP Renewed.png>) |
+
+### Fault 2: static route disabled
+
+```routeros
+/ip route disable [find dst-address="192.168.20.0/24"]
+```
+
+| Route disabled | Trace now goes through the ISP |
+|---|---|
+| ![Route 192.168.20.0/24 via 192.168.100.253 flagged XS](<HQ - Fault 2 Route Disabled.png>) | ![Trace: 192.168.10.1, * * *, 192.168.100.253, 192.168.20.100](<PC1 - Fault 2 Trace Via ISP.png>) |
+
+- **Symptom:** none for the user: PC1 → PC2 still answered 5/5. The guide expected a failure.
+- **Evidence:** the trace gained a hop: HQ, then `* * *` (the ISP, which has no route back to PC1 and stays silent), then BRANCH `.253`, then PC2.
+- **Cause:** with its route to `192.168.20.0/24` disabled, HQ sends the traffic down the default route to the ISP. The ISP still has the `To BRANCH LAN` route from LAB-11 part D, so it delivers the traffic. A detour, not an outage.
+- **Fix:** enable the route.
+- **Verify:** the route is active again (`AS`).
+
+![Route 192.168.20.0/24 enabled again](<HQ - Fault 2 Route Enabled.png>)
+
+### Fault 3: drop rule above the allow rule
+
+```routeros
+/ip firewall filter move [find comment="Drop other new forward"] destination=[find comment="LAB06-Allow-Branch-to-HQ"]
+```
+
+![Drop other new forward moved to position 7, above LAB06-Allow-Branch-to-HQ](<HQ - Fault 3 Drop Above Allow.png>)
+
+| PC1 → PC2 | PC2 → PC1 |
+|---|---|
+| ![PC1 ping PC2 5/5](<PC1 - Fault 3 Ping PC2.png>) | ![PC2 ping PC1 timeout 5/5](<PC2 - Fault 3 Ping PC1.png>) |
+
+- **Symptom:** PC1 reaches PC2, but PC2 cannot reach PC1.
+- **Evidence:** the filter list shows the drop rule above `LAB06-Allow-Branch-to-HQ`.
+- **Cause:** rules are checked top to bottom and the first match wins. New connections from BRANCH now hit the drop first. PC1's own connections still pass, and their replies match the `established` rule.
+- **Fix:** move the drop rule back to the bottom of the forward chain.
+- **Verify:** the order is restored (drop at position 10).
+
+![Rule order restored, drop rule last](<HQ - Fault 3 Rule Order Restored.png>)
+
+### Fault 4: NAT exemption disabled
+
+```routeros
+/ip firewall nat disable [find comment="LAB06-No-NAT-HQ-to-Branch"]
+```
+
+| Exemption disabled | PC1 → PC2 |
+|---|---|
+| ![LAB06-No-NAT-HQ-to-Branch flagged X](<HQ - Fault 4 NAT Exemption Disabled.png>) | ![PC1 ping PC2 timeout 5/5](<PC1 - Fault 4 Ping PC2.png>) |
+
+![Torch on ether3: 192.168.20.100 and 192.168.100.254](<HQ - Fault 4 Torch.png>)
+
+- **Symptom:** PC1 → PC2 times out.
+- **Evidence:** Torch on `ether3` shows the flow between PC2 and `192.168.100.254`, HQ's own WAN address, not PC1's `192.168.10.100`.
+- **Cause:** without the exemption, the masquerade rule rewrites PC1's address to HQ's WAN address. BRANCH and PC2 no longer see PC1. Where the packets were finally dropped was not captured.
+- **Fix:** enable the exemption rule (`/ip firewall nat enable [find comment="LAB06-No-NAT-HQ-to-Branch"]`). The fix was not screenshotted; the PC1 → PC2 pings in faults 5 and 6 show it worked.
+
+### Fault 5: DHCP server off
+
+```routeros
+/ip dhcp-server disable DHCP-LAN
+```
+
+| Server disabled | PC1 asks for a lease |
+|---|---|
+| ![DHCP-LAN flagged X](<HQ - Fault 5 DHCP Server Disabled.png>) | ![ip dhcp: DDD, Can't find dhcp server](<PC1 - Fault 5 DHCP.png>) |
+
+![PC1 ping PC2 timeout 5/5](<PC1 - Fault 5 Ping PC2.png>)
+
+- **Symptom:** PC1 gets no address and reaches nothing.
+- **Evidence:** VPCS sends `D` (Discover) three times and reports `Can't find dhcp server`. No `O` (Offer) comes back.
+- **Cause:** the DHCP server is disabled. A PC that kept its old lease would keep working until the lease ran out; PC1 asked again and lost its address.
+- **Fix:** `/ip dhcp-server enable DHCP-LAN` (not screenshotted), then `ip dhcp` on PC1.
+- **Verify:** `DDORA` (Discover, Offer, Request, Ack) gives `192.168.10.98`, gateway `192.168.10.1`, and PC1 → PC2 answers 5/5.
+
+![ip dhcp DDORA 192.168.10.98; ping PC2 5/5](<PC1 - Fault 5 DHCP Renewed.png>)
+
+### Fault 6: DHCP client on the wrong port
+
+```routeros
+/ip dhcp-client set [find interface=ether3] interface=ether4
+```
+
+| Client moved to ether4 | Client error |
+|---|---|
+| ![DHCP client interface ether4](<HQ - Fault 6 DHCP Client ether4.png>) | ![DHCP client can not run on slave or passthrough interface, searching](<HQ - Fault 6 DHCP Client Error.png>) |
+
+| HQ addresses | PC1 tests |
+|---|---|
+| ![Addresses without 192.168.100.254](<HQ - Fault 6 Addresses.png>) | ![PC1 ping 10.10.10.1 5/5, ping PC2 5/5](<PC1 - Fault 6 Ping.png>) |
+
+- **Symptom:** none for PC1 at first: it still reached `10.10.10.1` (the PPPoE gateway) and PC2, 5/5 each.
+- **Evidence:** the DHCP client shows `DHCP client can not run on slave or passthrough interface!` and stays `searching...`. HQ's WAN address `192.168.100.254` is gone from **IP → Addresses**.
+- **Cause:** `ether4` is a port of `bridge-lan` (LAB-07), so a DHCP client cannot run on it, and `ether3` lost its address. The Internet path kept working because PPPoE runs directly over `ether3` and needs no IP address there. PC2 most likely still answered because traffic took the PPPoE path through the ISP and BRANCH still had `.254`'s MAC address in its ARP table; this was not checked. BRANCH would lose HQ once that ARP entry expired.
+- **Fix:** set the DHCP client back to `ether3`.
+- **Verify:** the client is `bound` on `ether3` and `192.168.100.254/24` is back.
+
+| Client back on ether3 | Address back |
+|---|---|
+| ![DHCP client ether3 bound](<HQ - Fault 6 DHCP Client Restored.png>) | ![Addresses with 192.168.100.254/24 on ether3](<HQ - Fault 6 Addresses Restored.png>) |
+
+### Break-fix results
+
+| # | Fault | Symptom seen | Found with |
+|---|---|---|---|
+| 1 | Wrong DHCP gateway | PC1 reaches its router only | `show ip`, ping |
+| 2 | Route disabled | No outage; traffic detours through the ISP | trace |
+| 3 | Drop above allow | One-way: PC2 → PC1 fails | ping both ways, filter order |
+| 4 | NAT exemption off | PC1 → PC2 fails | Torch on `ether3` |
+| 5 | DHCP server off | PC1 gets no address | `ip dhcp` |
+| 6 | DHCP client on ether4 | No outage at first; WAN address gone | DHCP client status, addresses |
+
+## 💾 Backup and export
+
+```routeros
+/export file=LAB-12-HQ
+/system backup save name=LAB-12-HQ
+/export file=LAB-12-ISP
+/system backup save name=LAB-12-ISP
+/export file=LAB-12-BRANCH
+/system backup save name=LAB-12-BRANCH
+```
+
+| HQ | ISP | BRANCH |
+|---|---|---|
+| ![HQ export and backup](<HQ - Backup & Export.png>) | ![ISP export and backup](<ISP - Backup & Export.png>) | ![BRANCH export and backup](<BRANCH - Backup & Export.png>) |
+
+## ⚠️ Limitations
+
+- E-mail and Speed Test need real Internet access and were not run.
+- The fix steps of faults 4 and 5 were not screenshotted; later tests show they worked.
+- In fault 6, why PC2 stayed reachable was reasoned out, not checked in BRANCH's ARP table.
+
+## 💡 Lessons learned
+
+- A backup path can hide a fault: with the route off, traffic quietly took the ISP path (fault 2).
+- Test both directions; a firewall order fault can break only one (fault 3).
+- `ip dhcp` and `show ip` on the client find DHCP faults fast (faults 1 and 5).
+- Torch shows the real addresses on the wire, which exposes NAT mistakes (fault 4).
+- A fault that breaks nothing at once can still be serious; read the error messages (fault 6).
+
+## 📖 Glossary
+
+| Term | Meaning |
+|---|---|
+| **Break-fix** | Breaking one setting on purpose, then finding and repairing it. |
+| **Netwatch** | Pings a host on a timer and runs a script when it goes down or up. |
+| **Torch** | Live view of the traffic on one interface. |
+| **Packet sniffer / Wireshark** | Records packets / a program that opens and reads them. |
+| **SNMP** | A protocol monitoring systems use to read a router's counters. |
+| **Trace (traceroute)** | Lists the routers on the way to a destination. |
+| **DHCP, lease, DDORA** | Automatic addressing / an address on loan / Discover, Offer, Request, Ack. |
+| **Gateway** | The router a device sends traffic to when the target is not on its own network. |
+| **NAT exemption** | A rule that stops masquerade for traffic between the two offices. |
+| **Masquerade** | Rewrites a LAN address to the router's WAN address. |
+| **ARP table** | The list linking IP addresses to MAC (hardware) addresses. |
+| **Bridge port** | An interface that is part of a bridge; it cannot have its own DHCP client. |
+| **Export / backup** | A readable text copy / a binary copy of the configuration. |
+
+## 🗂️ Files
+
+| File | Content |
+|---|---|
+| [LAB-12-HQ.rsc](LAB-12-HQ.rsc) | CHR-HQ-1 export with Netwatch, SNMP, disk logging, graphing and sniffer settings |
+| [LAB-12-BRANCH.rsc](LAB-12-BRANCH.rsc) | CHR-BRANCH-1 export |
+| [LAB-12-ISP.rsc](LAB-12-ISP.rsc) | CHR-ISP-1 export |
+| [lab12.pcapng](lab12.pcapng) | Sniffer capture opened in Wireshark |
+| `*.png` | Configuration and test screenshots |
 
 ## ⬅️ Back to index
 

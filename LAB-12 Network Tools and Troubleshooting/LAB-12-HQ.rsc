@@ -1,5 +1,4 @@
-# 2026-12-03 01:20:05 by RouterOS 7.21.5
-# system id = QDNvwgrnPIO
+# 2026-12-03 15:22:05 by RouterOS 7.21.5
 #
 /interface bridge
 add arp=reply-only comment="HQ LAN" name=bridge-lan
@@ -19,10 +18,12 @@ add name=WAN
 /ip pool
 add name=LAN-POOL ranges=192.168.10.10-192.168.10.100
 add name=VPN-POOL ranges=10.20.20.10-10.20.20.20
-/ip dhcp-server
-add add-arp=yes address-pool=LAN-POOL interface=bridge-lan name=DHCP-LAN
 /ppp profile
 add local-address=10.20.20.1 name=VPN-PROFILE remote-address=VPN-POOL
+/snmp community
+set [ find default=yes ] addresses=192.168.56.0/24
+/system logging action
+add disk-file-name=lab12-log name=disklog target=disk
 /user group
 add name=noc policy="ssh,read,test,winbox,!local,!telnet,!ftp,!reboot,!write,!\
     policy,!password,!web,!sniff,!sensitive,!api,!romon,!rest-api"
@@ -44,6 +45,8 @@ add address=192.168.10.1/24 comment=LAN interface=bridge-lan network=\
 /ip dhcp-client
 add interface=ether1
 add add-default-route=no interface=ether3
+/ip dhcp-server
+add add-arp=yes address-pool=LAN-POOL interface=bridge-lan name=DHCP-LAN
 /ip dhcp-server network
 add address=192.168.10.0/24 dns-server=192.168.10.1 gateway=192.168.10.1
 /ip dns
@@ -103,16 +106,20 @@ add comment="Host route to PC2" disabled=yes dst-address=192.168.20.100/32 \
 set ftp disabled=yes
 set ssh address=192.168.56.0/24
 set telnet disabled=yes
-set www disabled=yes
+set www address=192.168.56.0/24 disabled=yes
 set winbox address=192.168.56.0/24
 set api disabled=yes
 set api-ssl disabled=yes
 /ppp secret
 add name=laptop profile=VPN-PROFILE service=l2tp
+/snmp
+set contact="Lab admin" enabled=yes location="GNS3 HQ"
 /system clock
 set time-zone-autodetect=no time-zone-name=Asia/Makassar
 /system identity
 set name=HQ
+/system logging
+add action=disklog topics=firewall
 /system ntp client
 set enabled=yes
 /system ntp client servers
@@ -128,6 +135,8 @@ add dont-require-permissions=no name=backup-script owner=admin policy=\
     \n/export file=auto-export"
 /tool bandwidth-server
 set enabled=no
+/tool graphing interface
+add allow-address=192.168.56.0/24 interface=ether3
 /tool mac-server
 set allowed-interface-list=MGMT
 /tool mac-server mac-winbox
@@ -137,3 +146,5 @@ add comment="BRANCH LAN" disabled=no down-script=\
     ":log warning \"NETWATCH: BRANCH 192.168.20.1 down\"" host=192.168.20.1 \
     interval=10s test-script="" type=simple up-script=\
     ":log info \"NETWATCH: BRANCH 192.168.20.1 up\""
+/tool sniffer
+set file-name=lab12 filter-interface=ether3 filter-ip-protocol=icmp
