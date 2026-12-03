@@ -43,7 +43,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | ✅ Done | recorded |
 | 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP/IPsec VPN, distance, longest prefix, ECMP (IP Cloud and Back to Home planned) | ✅ Done (part C planned) | recorded |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | ✅ Done | recorded |
-| 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, client isolation | 🔜 Planned | traced |
+| 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, access list, client isolation | ✅ Done | recorded |
 | 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | 🔜 Planned | traced |
 
 **Evidence:** `recorded` means screenshots and RouterOS exports from the actual lab run, stored in each lab folder. `traced` means a written guide whose commands have not been run yet.
@@ -58,12 +58,12 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | | Default configuration, Quick Set, WebFig, MAC-WinBox, MAC-Telnet, RoMON, CLI principles, IPv6 defaults, RouterOS and RouterBOOT upgrade, device-mode, editing an export, Netinstall, Flashfig, licence levels | 🔜 LAB-14 |
 | | Console cable | ⚪ hAP lite has no console port (theory in LAB-14) |
 | 2. Bridging | Bridge, ports, IP on the bridge | ✅ LAB-07 |
-| | Bridging a wireless network | 🔜 LAB-13 |
+| | Bridging a wireless network | ✅ LAB-13 |
 | | Station bridge | ⚪ needs two MikroTik wireless devices |
 | 3. DHCP | DHCP client and server, leases, pool and ranges, ARP modes and table, DNS | ✅ LAB-02, LAB-05, LAB-06, LAB-07 |
 | 4. Routing | Static and default routes, route flags | ✅ LAB-02, LAB-06 |
 | | Administrative distance, longest prefix match, ECMP | ✅ LAB-11 |
-| 5. Wireless | 802.11 concepts, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | 🔜 LAB-13 |
+| 5. Wireless | 802.11 concepts, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | ✅ LAB-13 |
 | 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
 | | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | ✅ LAB-10 |
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
@@ -130,7 +130,7 @@ All results are `recorded` from the lab runs; each lab page shows the screenshot
 | **Oracle VirtualBox** | Runs the CHR virtual machines and the host-only management network |
 | **WinBox 4** | Graphical RouterOS administration |
 | **VPCS** | Simulated client PCs for DHCP and ping tests |
-| **MikroTik hAP lite (RB941-2nD)** | Real hardware for the planned wireless and device-management labs |
+| **MikroTik hAP lite (RB941-2nD)** | Real hardware for the wireless lab (LAB-13) and the planned device-management lab |
 
 ## 🗂️ Repository structure
 
