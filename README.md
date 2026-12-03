@@ -42,7 +42,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ, destinations, limit-at | ✅ Done | recorded |
 | 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | ✅ Done | recorded |
 | 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP/IPsec VPN, distance, longest prefix, ECMP (IP Cloud and Back to Home planned) | ✅ Done (part C planned) | recorded |
-| 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | 🚧 In progress (Netwatch done) | recorded (step 1), rest traced |
+| 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | 🚧 In progress (tools done, break-fix planned) | recorded (steps 1–12), break-fix traced |
 | 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, client isolation | 🔜 Planned | traced |
 | 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | 🔜 Planned | traced |
 
@@ -71,7 +71,7 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN | ✅ LAB-11 |
 | | IP Cloud, Back to Home, Quick Set VPN | 🔜 LAB-11 part C (hAP lite) |
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
-| | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | 🔜 LAB-12 |
+| | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | ✅ LAB-12 |
 | | Health, Speed Test, e-mail | 🔜 LAB-14 / LAB-12 (need hardware or Internet) |
 
 Extras beyond the outline: scripts and scheduler (LAB-08) and break-fix troubleshooting scenarios (LAB-12).
