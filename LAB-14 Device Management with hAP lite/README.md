@@ -77,6 +77,8 @@ The **Neighbors** list in WinBox shows MikroTik devices found on the cable by **
 
 The RouterOS command line is organised as menus, like folders: `/system`, `/ip/address`. **Tab** completes a word, **Tab twice** lists the choices, **F1** shows help, **↑** recalls the last command, `..` goes up one menu, and `/` goes back to the top (root).
 
+**Command history**: **↑** walks back through earlier commands and **Ctrl+R** searches them. Commands that held sensitive data, such as passwords, are left out. The benefit: repeat or correct a long command without typing it again, and see what was just run. `/system history` is a different list: configuration changes that `/undo` can reverse (LAB-12 step 12).
+
 ### IPv6 defaults
 
 RouterOS 7 has IPv6 on by default. Every interface gets a **link-local** address (`fe80::…`) built from its MAC address. The default configuration also adds IPv6 firewall rules that drop anything new from outside the LAN, the same idea as the IPv4 rules.
@@ -250,6 +252,17 @@ backup/<Tab><Tab>
 The login banner itself says "Press F1 for help".
 
 ![Terminal banner, RouterOS 7.20.7](<hAP lite - CLI Banner.png>)
+
+### 4b. Command history (planned)
+
+> Planned guide, `traced`; not run yet. It changes nothing.
+
+WinBox: **New Terminal**. Run two commands, then press **↑** twice to bring them back, and **Ctrl+R** to search for `ident`. Screenshot each.
+
+```routeros
+/system identity print
+/ip address print
+```
 
 ### 5. Identity, users and IPv6 defaults
 
@@ -465,6 +478,7 @@ All results are `recorded`: screenshots and exports from the lab run on 2026-12-
 
 | Term | Meaning |
 |---|---|
+| **Command history** | The list of earlier CLI commands, recalled with ↑ or searched with Ctrl+R. |
 | **hAP lite (RB941-2nD)** | A small MikroTik router with four Ethernet ports and a 2.4 GHz Wi-Fi radio. |
 | **RouterBOARD** | MikroTik's name for its own router hardware. |
 | **RouterOS** | The operating system on MikroTik routers. |

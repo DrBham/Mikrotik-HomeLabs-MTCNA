@@ -36,6 +36,14 @@ A router connects networks. Before it can do anything useful, it needs a name, a
 
 **MikroTik** makes network devices. **RouterOS** is the operating system that runs on them. **CHR** (Cloud Hosted Router) is RouterOS packaged as a virtual machine, which is how all routers in the GNS3 labs run.
 
+### About MikroTik: products, SwOS and where to learn more
+
+MikroTik's products fall into a few groups: home and office routers (such as the hAP lite used in LAB-13 and LAB-14), switches, wireless devices for access points and outdoor links, LTE/5G routers, and large routers for providers. RouterOS runs on almost all of them, and on PCs or virtual machines as CHR.
+
+**SwitchOS (SwOS)** is a smaller operating system made only for managing some MikroTik switches (for example CSS and CRS3xx models). It is configured only through a web browser; it has no command line.
+
+Where to learn more: the official manual (`manual.mikrotik.com`; older pages stay on `help.mikrotik.com`), the user forum (`forum.mikrotik.com`), and MikroTik distributors and certified consultants for local support.
+
 ### Interfaces
 
 An **interface** is a network connection on the router. Ethernet ports are named `ether1`, `ether2` and so on. In these labs `ether1` is kept for **management** (the laptop logs in through it) and `ether2` connects the **LAN** (the office network).
@@ -210,6 +218,7 @@ No problems came up in this lab. If the ping fails when the lab is rebuilt, chec
 
 | Term | Meaning |
 |---|---|
+| **SwOS (SwitchOS)** | A small web-only operating system for some MikroTik switches. |
 | **Router** | A device that connects networks and forwards traffic between them. |
 | **GNS3** | Software that simulates a network of routers and PCs on one computer. |
 | **VPCS** | A very small simulated PC in GNS3, used for `ip`, `show ip` and `ping`. |

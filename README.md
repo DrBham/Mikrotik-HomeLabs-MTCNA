@@ -49,12 +49,14 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 
 ## 📋 MTCNA outline coverage
 
-Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ Done · ⚪ Not possible in this lab setup.
+Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ Done · 🔜 Planned guide · ⚪ Not possible in this lab setup.
 
 | Module | Topics | Labs |
 |---|---|---|
 | 1. Introduction | WinBox, identity, IP services, logins, packages, backup vs export, restore, reset, Safe Mode, CHR licence | ✅ LAB-01, LAB-06, LAB-08 |
 | | Default configuration, Quick Set, WebFig, MAC-WinBox, mobile app, SSH, RoMON, CLI principles, IPv6 defaults, RouterOS and RouterBOOT upgrade, device-mode, licence levels, editing an export, Netinstall | ✅ LAB-14 |
+| | About MikroTik, SwOS, product groups, sources of information (theory) | ✅ LAB-01 |
+| | Command history (theory) | ✅ LAB-14; hands-on check 🔜 LAB-14 step 4b |
 | | MAC-Telnet, RoMON across routers | ⚪ needs a second RouterOS device; RoMON is also blocked by device-mode `home` (LAB-14) |
 | | Flashfig | ⚪ needs several new devices (theory in LAB-14) |
 | | Console cable | ⚪ hAP lite has no console port (theory in LAB-14) |
@@ -64,16 +66,19 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | 3. DHCP | DHCP client and server, leases, pool and ranges, ARP modes and table, DNS | ✅ LAB-02, LAB-05, LAB-06, LAB-07 |
 | 4. Routing | Static and default routes, route flags | ✅ LAB-02, LAB-06 |
 | | Administrative distance, longest prefix match, ECMP | ✅ LAB-11 |
-| 5. Wireless | 802.11 concepts, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | ✅ LAB-13 |
+| | Routing single process (theory) | ✅ LAB-06 |
+| 5. Wireless | 802.11 concepts, frequencies, data rates, chains, TX power, RX sensitivity, country rules, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | ✅ LAB-13; TX power and chains check 🔜 LAB-13 step 6b |
 | 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
 | | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | ✅ LAB-10 |
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
 | | Destinations, limit-at, PCQ queue size | ✅ LAB-09 |
-| 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN | ✅ LAB-11 |
+| 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client, service name, profile matching, use cases, L2TP VPN | ✅ LAB-11 |
 | | IP Cloud, Quick Set VPN | ✅ LAB-11 part C (hAP lite) |
-| | Back to Home | ⚪ not offered on the hAP lite (checked in LAB-11 part C) |
+| | Back to Home principles | ✅ LAB-11 part C (theory) |
+| | Back to Home hands-on | ⚪ needs an ARM, ARM64 or TILE device; the hAP lite is SMIPS (checked in LAB-11 part C) |
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
-| | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | ✅ LAB-12 |
+| | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, autosupout.rif and viewer (theory), readable configuration | ✅ LAB-12 |
+| | Network diagrams | ✅ every lab page has one |
 | | Health | ⚪ hAP lite has no sensors; Resources recorded in LAB-14 |
 | | E-mail | ✅ LAB-12 step 13 (hAP lite) |
 | | Speed Test | ⚪ needs a second RouterOS device; also blocked by device-mode `home` |

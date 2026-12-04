@@ -37,6 +37,10 @@ HQ ether3 ── PPPoE ── ISP ether2 (PPPoE server)
 
 PPPoE adds an 8-byte header, so the link's MTU (largest packet) drops from 1,500 to **1,492** bytes.
 
+**Service name and profile matching.** A PPPoE client starts by broadcasting a discovery packet. If the client has a **service name**, only a server that offers that name answers; if the name is empty, any PPPoE server may answer, listing the names it offers. On the server side, the user's settings come from a PPP profile: the PPP secret names one, and the PPPoE server has a `default-profile`. This lab, like MikroTik's own example, sets both to the same profile (`PPPOE-PROFILE`). The client has a profile of its own as well (`default` here), which sets its side of the link.
+
+**Use cases.** Providers use PPPoE on DSL, fibre and wireless links to log each customer in, hand out addresses, and apply speed limits or billing per user. Part A5 shows what a wrong service name does.
+
 All results in this part are `recorded` from the lab run on 2026-12-02.
 
 ### A1. Pool, profile and secret (ISP)
@@ -345,7 +349,7 @@ The rule counters show which rules the login used. `allow IKE`, `allow l2tp` and
 
 ### C5. Back to Home
 
-On this hAP lite, RouterOS 7.25.2 offers no Back to Home setting. **IP → Cloud** shows only the DDNS fields, and the **WireGuard** window has only the WireGuard and Peers tabs. This lab did not confirm the reason with MikroTik documentation; the hAP lite's small `smips` platform (32 MiB of memory) is a likely cause.
+On this hAP lite, RouterOS 7.25.2 offers no Back to Home setting. **IP → Cloud** shows only the DDNS fields, and the **WireGuard** window has only the WireGuard and Peers tabs. MikroTik's Back to Home page lists RouterOS 7.12 or newer on ARM, ARM64 or TILE devices. The hAP lite has an `smips` CPU, which is not on that list, so the missing setting matches the documentation.
 
 | IP → Cloud: no Back to Home field | WireGuard: no BTH tab |
 |---|---|

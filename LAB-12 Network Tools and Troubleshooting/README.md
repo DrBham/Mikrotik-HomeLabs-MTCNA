@@ -276,6 +276,8 @@ WinBox: **Tools → IP Scan** (Interface `bridge-lan`, Address Range `192.168.10
 - **Health** (System → Health) shows voltage and temperature on real hardware. CHR has no sensors; check it on the hAP lite in LAB-14.
 - **MIB**: an SNMP program needs MikroTik's MIB file to put names on the numbers it reads. Download `Mikrotik.mib` from the MikroTik site and load it into the SNMP program used with step 6.
 - **supout.rif** is a diagnostic file for MikroTik support. It holds the full configuration, so it is made and kept locally and **never published**.
+- **autosupout.rif** is written by RouterOS on its own when its software fails (watchdog setting `automatic-supout`, default `yes`); the previous one is renamed `autosupout.old.rif`. Nothing failed in this lab, so none was created.
+- **Supout.rif viewer**: in a MikroTik account on mikrotik.com, the viewer opens a supout file so its contents can be read. It was not used here.
 
 WinBox: **Make Supout.rif → Start**.
 
@@ -614,6 +616,7 @@ PC1> trace 192.168.20.100 -P 1
 
 | Term | Meaning |
 |---|---|
+| **autosupout.rif** | A supout file RouterOS writes on its own after a software failure. |
 | **Break-fix** | Breaking one setting on purpose, then finding and repairing it. |
 | **Netwatch** | Pings a host on a timer and runs a script when it goes down or up. |
 | **Torch** | Live view of the traffic on one interface. |

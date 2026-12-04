@@ -50,6 +50,10 @@ HQ and BRANCH share one Layer-2 segment through Switch1, so traffic between them
 
 Every path needs a route in both directions: HQ needs a route to the BRANCH LAN, and BRANCH needs one back to the HQ LAN.
 
+### Routing single process
+
+In RouterOS 7 the routing work (route table calculation and the routing protocols) can run as several processes spread over the CPU cores. The setting **single-process** under `/routing settings` (default `no`) joins them into one process to use less memory on small routers. Static routes, as used here, work the same either way; this lab did not change the setting.
+
 ### Longest match beats the default route
 
 BRANCH has a default route to the ISP and a specific route to `192.168.10.0/24`. Traffic to the HQ LAN uses the more specific `/24` route; everything else uses the default route.
@@ -343,6 +347,7 @@ PC2> ping 192.168.10.100 -c 5
 
 | Term | Meaning |
 |---|---|
+| **Single process** | A RouterOS 7 setting that runs all routing work in one process to save memory. |
 | **HQ / BRANCH** | Head office router and branch office router. |
 | **ISP** | Internet Service Provider; here a CHR router playing that role. |
 | **LAN / WAN** | An office network / the link towards the provider. |

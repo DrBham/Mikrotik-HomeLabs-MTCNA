@@ -60,6 +60,16 @@ The parts were run in the order **0 → A → C → B**, because Part B removes 
 
 Wi-Fi is the everyday name for the **IEEE 802.11** family of standards. Each letter is a generation: 802.11b, g and n work at **2.4 GHz**; a, ac and ax mostly at **5 GHz** (ax and be also at 6 GHz). The hAP lite has one 2.4 GHz radio and supports **b/g/n** only.
 
+### Radio power, chains and country rules
+
+**TX power** is how strongly the radio transmits, measured in dBm. In the `wireless` package, `tx-power-mode` decides where the value comes from: `default` uses the card's built-in table; `card-rates`, `all-rates-fixed` and `manual-table` let you set it. For 802.11b/g/n, `tx-power` is the power of each chain. More power is not always better; MikroTik advises lowering power, not raising it, when a link is already strong.
+
+**RX sensitivity** is the weakest signal a radio can still decode. Faster data rates need a stronger signal, so a client far away falls back to slower rates.
+
+A **chain** is one radio path with its own antenna. With two chains, 802.11n can send two data streams at once (MIMO) for a higher data rate.
+
+**Country** with frequency mode `regulatory-domain` limits the channels and the power to what the law of that country allows; here the country is `indonesia`.
+
 ### Channels and overlap
 
 The 2.4 GHz band is split into channels 5 MHz apart, but each Wi-Fi signal is about 20 MHz wide. Neighbouring channels therefore overlap and disturb each other. Only **channels 1, 6 and 11 (2412, 2437, 2462 MHz)** do not overlap, so a good choice is the least busy of these three. In Indonesia this band is free to use without a licence, within the power limits that the **Country** setting `indonesia` applies.
@@ -277,6 +287,22 @@ The router runs `routeros` and `wireless` 7.20.7. `wlan1` uses band `2GHz-B/G/N`
 
 ![Packages routeros and wireless 7.20.7](<hAP lite - Packages.png>)
 
+### 6b. TX power and chains (planned, read only)
+
+> Planned guide, `traced`; not run yet. It only reads settings.
+
+Country is already recorded: the step 2 screenshot of wlan1 shows **Frequency Mode** `regulatory-domain` and **Country** `indonesia`.
+
+![wlan1 Wireless tab with country indonesia](<hAP lite - Wireless AP.png>)
+
+Still to record: WinBox **Wireless → wlan1**, switch on **Advanced Mode** (the **Tx Power** tab is hidden without it), then tabs **Tx Power** (Tx Power Mode, Tx Power) and **HT** (HT Tx Chains, HT Rx Chains). Screenshot each tab.
+
+```routeros
+/interface wireless print detail where name=wlan1
+```
+
+Record `tx-power-mode`, `tx-power`, the tx and rx chains, `country` and `frequency-mode`, then compare them with the signal readings in step 3.
+
 ### 7. Client isolation
 
 WinBox: **wlan1 → Wireless**, untick **Default Forward**.
@@ -437,6 +463,10 @@ If WinBox access is lost: wait 30 seconds and press **Refresh**; then try `ether
 
 | Term | Meaning |
 |---|---|
+| **TX power** | How strongly the radio transmits, in dBm. |
+| **RX sensitivity** | The weakest signal a radio can still decode. |
+| **Chain** | One radio path with its own antenna; two chains allow two data streams (MIMO). |
+| **Country / regulatory domain** | Limits channels and power to what a country's law allows. |
 | **hAP lite** | A small MikroTik router (RB941-2nD) with four Ethernet ports and a 2.4 GHz Wi-Fi radio. |
 | **RouterOS** | The operating system on MikroTik routers. `7.20.7 (long-term)` is the version used here. |
 | **IEEE 802.11** | The family of Wi-Fi standards, published by the IEEE engineering association. |
