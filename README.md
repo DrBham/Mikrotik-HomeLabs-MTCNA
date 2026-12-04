@@ -6,8 +6,7 @@
 
 ![RouterOS](https://img.shields.io/badge/MikroTik-RouterOS%207.21.5-2563eb?style=flat-square)
 ![GNS3](https://img.shields.io/badge/GNS3-2.2.61-0f766e?style=flat-square)
-![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--12-16a34a?style=flat-square)
-![Planned](https://img.shields.io/badge/Planned-LAB--13%20to%20LAB--14-ca8a04?style=flat-square)
+![Completed](https://img.shields.io/badge/Completed-LAB--01%20to%20LAB--14-16a34a?style=flat-square)
 
 </div>
 
@@ -44,7 +43,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP/IPsec VPN, distance, longest prefix, ECMP (IP Cloud and Back to Home planned) | ✅ Done (part C planned) | recorded |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | ✅ Done | recorded |
 | 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, access list, client isolation | ✅ Done | recorded |
-| 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | 🔜 Planned | traced |
+| 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | ✅ Done | recorded |
 
 **Evidence:** `recorded` means screenshots and RouterOS exports from the actual lab run, stored in each lab folder. `traced` means a written guide whose commands have not been run yet.
 
@@ -55,7 +54,9 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | Module | Topics | Labs |
 |---|---|---|
 | 1. Introduction | WinBox, identity, IP services, logins, packages, backup vs export, restore, reset, Safe Mode, CHR licence | ✅ LAB-01, LAB-06, LAB-08 |
-| | Default configuration, Quick Set, WebFig, MAC-WinBox, MAC-Telnet, RoMON, CLI principles, IPv6 defaults, RouterOS and RouterBOOT upgrade, device-mode, editing an export, Netinstall, Flashfig, licence levels | 🔜 LAB-14 |
+| | Default configuration, Quick Set, WebFig, MAC-WinBox, mobile app, SSH, RoMON, CLI principles, IPv6 defaults, RouterOS and RouterBOOT upgrade, device-mode, licence levels, editing an export, Netinstall | ✅ LAB-14 |
+| | MAC-Telnet, RoMON across routers | ⚪ needs a second RouterOS device; RoMON is also blocked by device-mode `home` (LAB-14) |
+| | Flashfig | ⚪ needs several new devices (theory in LAB-14) |
 | | Console cable | ⚪ hAP lite has no console port (theory in LAB-14) |
 | 2. Bridging | Bridge, ports, IP on the bridge | ✅ LAB-07 |
 | | Bridging a wireless network | ✅ LAB-13 |
@@ -72,7 +73,8 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | | IP Cloud, Back to Home, Quick Set VPN | 🔜 LAB-11 part C (hAP lite) |
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
 | | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | ✅ LAB-12 |
-| | Health, Speed Test, e-mail | 🔜 LAB-14 / LAB-12 (need hardware or Internet) |
+| | Health | ⚪ hAP lite has no sensors; Resources recorded in LAB-14 |
+| | Speed Test, e-mail | 🔜 LAB-12 (need Internet) |
 
 Extras beyond the outline: scripts and scheduler (LAB-08) and break-fix troubleshooting scenarios (LAB-12).
 
@@ -130,7 +132,7 @@ All results are `recorded` from the lab runs; each lab page shows the screenshot
 | **Oracle VirtualBox** | Runs the CHR virtual machines and the host-only management network |
 | **WinBox 4** | Graphical RouterOS administration |
 | **VPCS** | Simulated client PCs for DHCP and ping tests |
-| **MikroTik hAP lite (RB941-2nD)** | Real hardware for the wireless lab (LAB-13) and the planned device-management lab |
+| **MikroTik hAP lite (RB941-2nD)** | Real hardware for the wireless lab (LAB-13) and the device-management lab (LAB-14) |
 
 ## 🗂️ Repository structure
 
