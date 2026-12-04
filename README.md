@@ -49,7 +49,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 
 ## 📋 MTCNA outline coverage
 
-Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ Done · 🔜 Planned guide · ⚪ Not possible in this lab setup.
+Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ Done · ⚪ Not possible in this lab setup.
 
 | Module | Topics | Labs |
 |---|---|---|
@@ -75,7 +75,8 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
 | | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | ✅ LAB-12 |
 | | Health | ⚪ hAP lite has no sensors; Resources recorded in LAB-14 |
-| | Speed Test, e-mail | 🔜 LAB-12 (need Internet) |
+| | E-mail | ✅ LAB-12 step 13 (hAP lite) |
+| | Speed Test | ⚪ needs a second RouterOS device; also blocked by device-mode `home` |
 
 Extras beyond the outline: scripts and scheduler (LAB-08) and break-fix troubleshooting scenarios (LAB-12).
 

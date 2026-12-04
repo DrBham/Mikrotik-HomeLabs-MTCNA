@@ -1,8 +1,8 @@
 # LAB-12 — Network Tools and Troubleshooting
 
-**Status:** Completed 2026-12-03 (tool steps 1–12 and six break-fix faults) · **Evidence:** `recorded`; E-mail and Speed Test (step 13) are theory only
-**Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox, Wireshark
-**Skills (MTCNA Module 9):** Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, resources, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, readable configuration; plus structured break-fix diagnosis
+**Status:** Completed (tool steps 1–12 and six break-fix faults on 2026-12-03; e-mail on the hAP lite on 2026-12-05) · **Evidence:** `recorded`; Speed Test is theory only
+**Platform:** GNS3, MikroTik CHR (RouterOS 7), VPCS, WinBox, Wireshark; step 13 on a real hAP lite (RouterOS 7.25.2) with Gmail
+**Skills (MTCNA Module 9):** Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, resources, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif, readable configuration, e-mail; plus structured break-fix diagnosis
 
 ## 📝 Goal
 
@@ -301,9 +301,125 @@ WinBox: **Make Supout.rif → Start**.
 
 **Result (`recorded`):** the list is empty. HQ had restarted about 15 minutes earlier (uptime 00:15:49) no change was recorded after that, and the history does not survive a restart.
 
-### 13. E-mail and Speed Test (theory)
+### 13. E-mail on the hAP lite, Speed Test (theory)
 
-**Tools → E-mail** sends alerts (for example from Netwatch) through a mail server, and **Tools → Speed Test** measures latency and throughput to another RouterOS device that runs the bandwidth-test server. E-mail needs a mail server on the Internet, which the GNS3 lab cannot reach. On the hAP lite both are switched off by device-mode `home` (`email` and `bandwidth-test`), so they are described here only.
+**Tools → E-mail** sends mail through a mail server, for example an alert from Netwatch. It needs a real mail server on the Internet, which the GNS3 lab cannot reach, so this step runs on a real **hAP lite** (RB941-2nD, RouterOS 7.25.2) with home Internet on `ether1` and the laptop on the LAN (`192.168.88.254`). All results are `recorded` from the run on 2026-12-05.
+
+Terms used in this step:
+
+| Term | Plain meaning |
+|---|---|
+| **SMTP** | The protocol for sending mail. Gmail's SMTP server is `smtp.gmail.com`, port `587`. |
+| **STARTTLS** | Starts the mail connection in plain text, then switches it to encryption before the login. |
+| **App Password** | A 16-letter password Google makes for one device, so the router never holds the real account password. It needs 2-Step Verification and can be deleted at any time. |
+| **Device-mode** | A safety lock on MikroTik home routers. Mode `home` switches off risky features, `email` among them. Changing it needs a power cut or a button press within 5 minutes, so a remote attacker cannot do it. |
+
+#### 13a. Unlock e-mail in device-mode
+
+Device-mode has no WinBox window, so this part uses **New Terminal**.
+
+```routeros
+/system device-mode update email=yes
+```
+
+![device-mode update email=yes, waiting for power off or reset within 5 minutes](<hAP lite - Device-Mode Update Email.png>)
+
+The power was cut and restored within the 5 minutes. The mode stays `home`, with `email: yes`:
+
+```routeros
+/system device-mode print
+```
+
+![device-mode print: mode home, email yes](<hAP lite - Device-Mode Email.png>)
+
+#### 13b. Mail server settings
+
+WinBox: **Tools → E-mail**.
+
+```routeros
+/tool e-mail set server=smtp.gmail.com port=587 tls=starttls \
+    from=<EMAIL> user=<EMAIL> password=<APP_PASSWORD>
+```
+
+The first sends failed (see the table below). The window shows the result of the last try in **Last Status**:
+
+![E-mail settings: smtp.gmail.com, 587, start tls, Last Status Failed (address and password hidden)](<hAP lite - Email Settings Failed.png>)
+
+#### 13c. Test message
+
+WinBox: **Tools → E-mail → Send Email**. The window opens with its own server fields (`0.0.0.0`, TLS `no`), so every field was filled in:
+
+```routeros
+/tool e-mail send to=<EMAIL> subject="hAP lite test" body="Testing sir."
+```
+
+| Send Email, all fields filled | Received in Gmail |
+|---|---|
+| ![Send Email: smtp.gmail.com, 587, start tls, To, From and password hidden](<hAP lite - Send Email.png>) | ![Gmail: hAP lite test, sender hidden](<Gmail - Test Email.png>) |
+
+#### 13d. Netwatch sends the alert
+
+WinBox: **Tools → Netwatch → New**: host `192.168.88.254` (the laptop), type `icmp`, interval `00:00:10`, and an e-mail command in the **Up** and **Down** tabs.
+
+```routeros
+/tool netwatch add host=192.168.88.254 type=icmp interval=10s \
+    down-script="/tool e-mail send to=\"<EMAIL>\" subject=\"Netwatch: laptop down\" body=\"Laptop not responding to ping\"" \
+    up-script="/tool e-mail send to=\"<EMAIL>\" subject=\"Netwatch: laptop up\" body=\"The laptop responds to a ping\""
+```
+
+| Host | On Up | On Down |
+|---|---|---|
+| ![Netwatch host 192.168.88.254, type icmp, interval 10 s](<hAP lite - Netwatch Host.png>) | ![On Up: e-mail send, subject Netwatch: laptop up (address hidden)](<hAP lite - Netwatch On Up.png>) | ![On Down: e-mail send, subject Netwatch: laptop down (address hidden)](<hAP lite - Netwatch On Down.png>) |
+
+The host went `up` at once, and the **On Up** mail arrived:
+
+| Netwatch status | "up" mail |
+|---|---|
+| ![Netwatch 192.168.88.254 up since 01:29:29](<hAP lite - Netwatch Up.png>) | ![Gmail: Netwatch: laptop up](<Gmail - Netwatch Up.png>) |
+
+Test: the laptop was taken off the LAN for about a minute, then plugged back in. The log shows each Netwatch event followed by the mail it sent:
+
+![Log: netwatch event down, e-mail sent Netwatch: laptop down; event up, e-mail sent Netwatch: laptop up (address hidden)](<hAP lite - Log Netwatch Email.png>)
+
+![Gmail: Netwatch: laptop down, Laptop not responding to ping](<Gmail - Netwatch Down.png>)
+
+#### 13e. Clean up
+
+As in the other labs, the test Netwatch stays in the export **disabled**, not removed. The App Password was cleared from the router before the export, so it is in neither the export nor the backup; **Last Status** still reads `Succeeded`. Then e-mail went back off in device-mode (activated by a power cut), and the App Password should then be deleted in the Google account (not part of the record).
+
+```routeros
+/tool netwatch disable [find host=192.168.88.254]
+/tool e-mail set password=""
+/export file=LAB-12-hAP
+/system backup save name=LAB-12-hAP
+/system device-mode update email=no
+```
+
+| Netwatch disabled | Password cleared |
+|---|---|
+| ![Netwatch entry with flag X (disabled)](<hAP lite - Netwatch Disabled.png>) | ![E-mail settings: password empty, Last Status Succeeded](<hAP lite - Email Settings Password Cleared.png>) |
+
+| Export and backup | E-mail off again |
+|---|---|
+| ![Terminal: export and backup LAB-12-hAP](<hAP lite - Backup & Export.png>) | ![device-mode update email=no, waiting for power off](<hAP lite - Device-Mode Email Off.png>) |
+
+#### E-mail troubleshooting
+
+| Symptom | Cause | Solution |
+|---|---|---|
+| Send Email opened with Server `0.0.0.0`, TLS `no`, no user | The Send Email window has its own server fields | Fill every field in that window, or send from a script, which uses **Tools → E-mail** |
+| `timeout occured` | Not isolated; the To field was also empty at that moment | Retried with all fields filled; it worked |
+| `recipient address required` | The **To** list was empty | Add the address with the **+** next to To |
+| **Last Status** `Failed` | Not isolated; it came from the failed tries above | The next complete send changed it to `Succeeded` |
+| No "down" mail after the first cable test | Not isolated | A second test, with the laptop off the LAN for about a minute, sent it |
+
+![Send Email window with its default fields: server 0.0.0.0, TLS no](<hAP lite - Send Email Defaults.png>)
+
+| `timeout occured` | `recipient address required` |
+|---|---|
+| ![Send Email: timeout occured, To empty](<hAP lite - Send Email Timeout.png>) | ![Send Email: recipient address required](<hAP lite - Send Email No Recipient.png>) |
+
+**Speed Test (theory).** **Tools → Speed Test** measures delay and throughput to another RouterOS device that runs the bandwidth-test server. It was not run: the lab has only one real MikroTik router, the GNS3 routers cannot reach it, and device-mode `home` also switches off `bandwidth-test`.
 
 ## 🛠️ Break-fix
 
@@ -479,7 +595,8 @@ PC1> trace 192.168.20.100 -P 1
 
 ## ⚠️ Limitations
 
-- E-mail and Speed Test need real Internet access and were not run.
+- Speed Test was not run: it needs a second reachable RouterOS device, and device-mode `home` blocks it on the hAP lite.
+- E-mail was tested with one Gmail account as both sender and receiver.
 - The fix steps of faults 4 and 5 were not screenshotted; later tests show they worked.
 - In fault 6, why PC2 stayed reachable was reasoned out, not checked in BRANCH's ARP table.
 
@@ -490,6 +607,8 @@ PC1> trace 192.168.20.100 -P 1
 - `ip dhcp` and `show ip` on the client find DHCP faults fast (faults 1 and 5).
 - Torch shows the real addresses on the wire, which exposes NAT mistakes (fault 4).
 - A fault that breaks nothing at once can still be serious; read the error messages (fault 6).
+- On a home router, device-mode can block a tool completely; check `/system device-mode print` before blaming the settings.
+- Clear passwords from the router before an export or backup leaves it.
 
 ## 📖 Glossary
 
@@ -508,6 +627,11 @@ PC1> trace 192.168.20.100 -P 1
 | **ARP table** | The list linking IP addresses to MAC (hardware) addresses. |
 | **Bridge port** | An interface that is part of a bridge; it cannot have its own DHCP client. |
 | **Export / backup** | A readable text copy / a binary copy of the configuration. |
+| **SMTP / STARTTLS** | The mail-sending protocol / switching that connection to encryption. |
+| **App Password** | A per-device Google password that can be deleted without changing the real one. |
+| **Device-mode** | A lock on MikroTik home routers that turns risky features off until someone with physical access allows them. |
+| **hAP lite** | A small MikroTik home router with Wi-Fi (model RB941-2nD). |
+| **ICMP** | The protocol ping uses; Netwatch type `icmp` pings the host. |
 
 ## 🗂️ Files
 
@@ -516,8 +640,9 @@ PC1> trace 192.168.20.100 -P 1
 | [LAB-12-HQ.rsc](LAB-12-HQ.rsc) | CHR-HQ-1 export with Netwatch, SNMP, disk logging, graphing and sniffer settings |
 | [LAB-12-BRANCH.rsc](LAB-12-BRANCH.rsc) | CHR-BRANCH-1 export |
 | [LAB-12-ISP.rsc](LAB-12-ISP.rsc) | CHR-ISP-1 export |
+| [LAB-12-hAP.rsc](LAB-12-hAP.rsc) | hAP lite export with the e-mail settings (no password) and the disabled Netwatch |
 | [lab12.pcapng](lab12.pcapng) | Sniffer capture opened in Wireshark |
-| `*.png` | Configuration and test screenshots |
+| `*.png` | Configuration and test screenshots (e-mail addresses and the App Password hidden) |
 
 ## ⬅️ Back to index
 
