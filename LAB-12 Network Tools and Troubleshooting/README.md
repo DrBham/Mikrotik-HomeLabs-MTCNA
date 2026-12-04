@@ -303,7 +303,7 @@ WinBox: **Make Supout.rif → Start**.
 
 ### 13. E-mail and Speed Test (theory)
 
-**Tools → E-mail** sends alerts (for example from Netwatch) through a mail server, and **Tools → Speed Test** measures speed to MikroTik's servers. Both need real Internet access; the GNS3 lab has none, so they are described here and tried on the hAP lite if possible.
+**Tools → E-mail** sends alerts (for example from Netwatch) through a mail server, and **Tools → Speed Test** measures latency and throughput to another RouterOS device that runs the bandwidth-test server. E-mail needs a mail server on the Internet, which the GNS3 lab cannot reach. On the hAP lite both are switched off by device-mode `home` (`email` and `bandwidth-test`), so they are described here only.
 
 ## 🛠️ Break-fix
 

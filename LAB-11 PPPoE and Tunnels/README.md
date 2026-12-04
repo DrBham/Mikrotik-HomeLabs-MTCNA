@@ -1,7 +1,7 @@
 # LAB-11 — PPPoE, VPN and Routing Choices
 
-**Status:** Parts A, B and D completed (2026-12-02/03); part C planned on the hAP lite · **Evidence:** parts A, B, D `recorded`; part C `traced` and not yet run
-**Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox, Windows VPN client; hAP lite with Internet for part C
+**Status:** Completed (parts A, B, D on 2026-12-02/03; part C on 2026-12-04/05) · **Evidence:** `recorded`
+**Platform:** GNS3, MikroTik CHR (RouterOS 7), WinBox, Windows VPN client; part C on a real hAP lite (RouterOS 7.25.2) with home Internet
 **Skills:** MTCNA Module 8 (PPP, PPPoE, L2TP VPN, IP Cloud, Back to Home) and the Module 4 topics still missing (administrative distance, longest prefix match, ECMP)
 
 ## 📝 Plain summary
@@ -12,12 +12,12 @@ Many homes and offices reach their provider by logging in with a username and pa
 |---|---|---|
 | A | HQ logs in to the ISP with PPPoE | Connected; default route via the PPPoE link; wrong service name breaks it |
 | B | A laptop connects to HQ with an L2TP/IPsec VPN | Laptop gets `10.20.20.20` and pings PC1 |
-| C | IP Cloud and Back to Home on the hAP lite | Planned (needs real Internet) |
+| C | IP Cloud, Quick Set VPN and Back to Home on a real hAP lite | DDNS name works; a laptop outside the LAN connects with the Quick Set VPN; Back to Home is not offered on this model |
 | D | Backup route, host route and two equal routes to BRANCH | The most specific route wins; PC2 stays reachable when the main route is off; two equal routes are both active |
 
 ## 🗺️ Topology
 
-None for parts A and B. Part C uses the hAP lite on your home network.
+Parts A, B and D use the GNS3 network below. Part C uses a real hAP lite on a home network and has its own diagram.
 
 ```text
 Laptop (Windows VPN client) ── 192.168.56.0/24 ── HQ ether1
@@ -210,6 +210,176 @@ C:\> ping 192.168.10.100
 | VPN login `laptop` | Connected over L2TP/IPsec, address `10.20.20.20` |
 | Laptop → PC1 `192.168.10.100` | 4/4 replies, `TTL=63` (first reply 3,011 ms while the tunnel settled) |
 
+## ✅ Part C — IP Cloud, Quick Set VPN and Back to Home (Module 8, done on the hAP lite)
+
+These features need a real Internet connection, so this part runs on a real **hAP lite** (RB941-2nD, RouterOS 7.25.2) at home, not in GNS3. The router starts from its default configuration: `ether1` gets an address from the home router, and the LAN is the bridge `192.168.88.1/24`.
+
+```text
+            Internet
+               |
+      Home router 192.168.1.1  (public address from the ISP, hidden)
+        |                    \
+  ether1 192.168.1.8          Wi-Fi: laptop 192.168.1.4 (VPN client for the test)
+  [ hAP lite ]
+  bridge 192.168.88.1/24 (LAN)
+  VPN: router 192.168.89.1, clients from pool 192.168.89.2-255
+```
+
+### Theory
+
+| Idea | Plain meaning |
+|---|---|
+| **Public and private address** | A public address is unique on the Internet; private ranges such as `192.168.x.x` work only inside a home or office. The home router shares one public address among all devices. |
+| **CGNAT** | Carrier-grade NAT: the provider shares one public address among many customers and gives each a `100.64.0.0/10` address. Nobody can reach such a router from the Internet. |
+| **DDNS** | Dynamic DNS: a name that always points to the current public address, even when the provider changes it. |
+| **IP Cloud** | MikroTik's free DDNS service. Each router gets the name `<serial>.sn.mynetname.net`. |
+| **Quick Set** | One WinBox page that sets up a home router. Its **VPN Access** box builds a ready L2TP/IPsec VPN server. |
+| **Back to Home (BTH)** | MikroTik's one-click VPN for phones, built on **WireGuard** (a newer, simpler VPN protocol). It can relay through MikroTik's servers when the router has no public address. |
+| **IKE, ESP, NAT-T** | The parts of IPsec: **IKE** (UDP 500) agrees on the keys, **ESP** (IP protocol 50) carries the encrypted data, **NAT-T** (UDP 4500) wraps ESP in UDP when NAT sits between the two ends. |
+| **Input chain** | Firewall rules for traffic addressed to the router itself, such as a VPN login. Rules are read top to bottom and the first match decides. |
+
+The default firewall ends the input chain with `defconf: drop all not coming from LAN`. A VPN client knocks on `ether1`, which is not LAN, so its packets need accept rules above that drop.
+
+All results in this part are `recorded` from the run on 2026-12-04/05.
+
+### C1. IP Cloud (DDNS)
+
+WinBox: **IP → Cloud**, **DDNS Enabled** `yes`, **Apply**, then **Force Update**.
+
+```routeros
+/ip cloud set ddns-enabled=yes
+/ip cloud force-update
+```
+
+| Force Update sent | Status `updated` with a DNS name |
+|---|---|
+| ![IP Cloud: public address found, DNS name still empty](<hAP lite - IP Cloud Force Update.png>) | ![IP Cloud: DDNS yes, public address and DNS name hidden, status updated](<hAP lite - IP Cloud DDNS.png>) |
+
+From the laptop, the name resolves to the same public address that IP Cloud shows. Whether the provider uses CGNAT was not checked: that needs the home router's own WAN address, which this lab did not record. The replies time out because the home router does not answer pings sent from inside to its own public address; resolving the name is the test here.
+
+![Laptop ping to the DDNS name: name resolved, replies timed out (name and address hidden)](<Laptop - Ping DDNS Name.png>)
+
+### C2. Quick Set → VPN
+
+WinBox: **Quick Set** (template **Home AP**), tick **VPN Access**, set a **VPN Password**, **Apply Configuration**. Quick Set fills **VPN Address** with the IP Cloud name and the user `vpn`.
+
+![Quick Set: VPN Access on, VPN user vpn, address and password hidden](<hAP lite - Quick Set VPN.png>)
+
+Quick Set has no CLI command of its own. Read back from WinBox and the export, it created this:
+
+```routeros
+/ip pool add name=vpn ranges=192.168.89.2-192.168.89.255
+/ppp profile set default-encryption local-address=192.168.89.1 remote-address=vpn
+/ppp secret add name=vpn password=<VPN_PASSWORD>
+/interface l2tp-server server set enabled=yes use-ipsec=yes ipsec-secret=<VPN_PASSWORD>
+/ip firewall filter add chain=input protocol=udp dst-port=4500 action=accept comment="allow IPsec NAT"
+/ip firewall filter add chain=input protocol=udp dst-port=500 action=accept comment="allow IKE"
+/ip firewall filter add chain=input protocol=udp dst-port=1701 action=accept comment="allow l2tp"
+/ip firewall nat add chain=srcnat src-address=192.168.89.0/24 action=masquerade comment="masq. vpn traffic"
+```
+
+WinBox showed **Use IPsec** `required`, while the export writes `use-ipsec=yes`; the line above follows the export. Quick Set used the VPN password for both the PPP login and the IPsec pre-shared key. The L2TP server uses the profile `default-encryption`, so each client gets `192.168.89.1` as the router side and an address from the pool `vpn`. The NAT rule lets VPN clients reach the Internet through the router.
+
+| L2TP server: enabled, IPsec required | Secret `vpn` |
+|---|---|
+| ![L2TP server enabled, Use IPsec required, IPsec secret hidden, default profile default-encryption](<hAP lite - L2TP Server Quick Set.png>) | ![Secret vpn, service any, profile default, password hidden](<hAP lite - PPP Secret vpn.png>) |
+
+| Pool `vpn` | Profiles |
+|---|---|
+| ![Pools default-dhcp and vpn 192.168.89.2-192.168.89.255](<hAP lite - IP Pool vpn.png>) | ![Profile default-encryption with local 192.168.89.1 and remote vpn](<hAP lite - PPP Profiles.png>) |
+
+The three firewall rules land near the top of the input chain, above `defconf: drop all not coming from LAN`:
+
+![Filter rules: allow IPsec NAT, allow IKE, allow l2tp at positions 2 to 4](<hAP lite - Firewall After Quick Set.png>)
+
+### C3. Allow ESP and treat VPN clients as LAN
+
+Quick Set opens UDP 500, 1701 and 4500, but not ESP. The laptop and the router sit on the same home network with no NAT between them, so IPsec sends its data as plain ESP, which the drop rule would block.
+
+WinBox: **IP → Firewall → Filter Rules → New**: chain `input`, protocol `ipsec-esp`, in. interface `ether1`, action `accept`, comment `VPN ESP`; drag it above `defconf: drop all not coming from LAN`.
+
+```routeros
+/ip firewall filter add chain=input in-interface=ether1 protocol=ipsec-esp action=accept \
+    comment="VPN ESP" place-before=[find comment="defconf: drop all not coming from LAN"]
+```
+
+![VPN ESP rule at position 8, above the drop rule](<hAP lite - Firewall VPN ESP.png>)
+
+VPN clients come in on their own `l2tp-in` interface, which is not in the `LAN` interface list, so the same drop rule would also block WinBox over the tunnel. Setting **Interface List** `LAN` in the profile adds every VPN client to that list while it is connected.
+
+WinBox: **PPP → Profiles → default-encryption → Interface List** `LAN`.
+
+```routeros
+/ppp profile set default-encryption interface-list=LAN
+```
+
+The setting is `recorded` in the export (`interface-list=LAN` on the profile); it has no screenshot of its own.
+
+### C4. Connect from the WAN side
+
+The laptop leaves the hAP LAN and joins the home router's Wi-Fi, so it reaches the hAP only through `ether1`, like a remote user. Before the VPN, the hAP LAN is out of reach:
+
+```text
+C:\> ping 192.168.88.1
+```
+
+![Ping 192.168.88.1 before the VPN: 4 timed out](<Laptop - Ping hAP Before VPN.png>)
+
+**Settings → Network & internet → VPN → Add VPN**: server `192.168.1.8` (the `ether1` address), type **L2TP/IPsec with pre-shared key**, user `vpn`.
+
+| VPN settings (key and password masked) | Connected |
+|---|---|
+| ![Windows VPN hAP-QuickSet: server 192.168.1.8, L2TP/IPsec, user vpn](<Laptop - VPN Settings Quick Set.png>) | ![Windows VPN hAP-QuickSet connected](<Laptop - VPN Connected Quick Set.png>) |
+
+With the tunnel up, the router answers:
+
+![Ping 192.168.88.1 over the VPN: 4 of 4, average 7 ms](<Laptop - Ping hAP Over VPN.png>)
+
+The router shows the session: user `vpn` over `l2tp` from `192.168.1.4`, AES encryption, address `192.168.89.2`.
+
+![Active connection vpn, service l2tp, caller 192.168.1.4, encoding cbc(aes...), address 192.168.89.2](<hAP lite - PPP Active Connections.png>)
+
+The rule counters show which rules the login used. `allow IKE`, `allow l2tp` and `VPN ESP` counted traffic; `allow IPsec NAT` stayed at 0, which confirms there was no NAT between the laptop and the router.
+
+![Counters: allow IKE 872, allow l2tp 272, VPN ESP 368, allow IPsec NAT 0](<hAP lite - Firewall Counters After VPN.png>)
+
+### C5. Back to Home
+
+On this hAP lite, RouterOS 7.25.2 offers no Back to Home setting. **IP → Cloud** shows only the DDNS fields, and the **WireGuard** window has only the WireGuard and Peers tabs. This lab did not confirm the reason with MikroTik documentation; the hAP lite's small `smips` platform (32 MiB of memory) is a likely cause.
+
+| IP → Cloud: no Back to Home field | WireGuard: no BTH tab |
+|---|---|
+| ![IP Cloud with only DDNS fields](<hAP lite - IP Cloud No BTH.png>) | ![WireGuard window with WireGuard and Peers tabs only](<hAP lite - WireGuard No BTH.png>) |
+
+### C6. Backup and export
+
+```routeros
+/export file=LAB-11-C
+/system backup save name=LAB-11-C
+```
+
+![Terminal: export and system backup saved](<hAP lite - Export and Backup.png>)
+
+### Part C results
+
+| Test | Result |
+|---|---|
+| IP Cloud DDNS | Status `updated`; the name resolves to the router's public address |
+| Quick Set VPN Access | L2TP server with IPsec `required`, pool `vpn`, secret `vpn`, 3 input rules |
+| Laptop on the WAN side → `192.168.88.1` | 4 timeouts before the VPN; 4/4 replies over the VPN, average 7 ms |
+| VPN session | `vpn` over `l2tp`, AES, address `192.168.89.2` |
+| Back to Home | Not offered on the hAP lite (no setting in IP → Cloud or WireGuard) |
+
+### Part C troubleshooting
+
+| Symptom | Cause | Solution |
+|---|---|---|
+| **PPP → Secrets** stayed empty after the first Quick Set apply | Not isolated; the L2TP server was already set but the secret was not | Open Quick Set again and click **Apply** once more; the secret `vpn` appeared |
+| `Ping request could not find host` for the DDNS name | The name was typed without the final `.net` | Copy the full name from **IP → Cloud → DNS Name** |
+| A first VPN rule was added with chain `forward` | A VPN login is addressed to the router itself, so it passes the `input` chain; a `forward` rule never matches it | Removed before the test; Quick Set's input rules already cover UDP 500, 1701 and 4500 |
+
+![PPP Secrets empty after the first Quick Set apply](<hAP lite - PPP Secrets Empty.png>)
+
 ## ✅ Part D — Routing choices (Module 4, done)
 
 A router can know several routes to the same place. RouterOS picks one with three rules:
@@ -339,8 +509,9 @@ The PPPoE client was set back to `ISP-PPPOE` before the final export.
 
 ## ⚠️ Limitations
 
-- Part C (IP Cloud, Back to Home, Quick Set VPN) needs a router with real Internet access and is planned on the hAP lite.
-- The VPN was tested from the laptop on the management network, not from a real remote site.
+- Both VPNs were tested from a nearby network (the management network in part B, the home Wi-Fi in part C), not from a real remote site. A login through the DDNS name from the Internet would also need port forwarding on the home router, which was not set up.
+- The Quick Set VPN test used a short password. A VPN open on the WAN needs a long password, or **VPN Access** turned off after testing.
+- Back to Home could not be tested; the hAP lite does not offer it.
 - ECMP was shown in the route table; how traffic is split between the two paths was not measured.
 
 ## 💡 Lessons learned
@@ -348,6 +519,8 @@ The PPPoE client was set back to `ISP-PPPOE` before the final export.
 - PPPoE logs in before the link comes up; a wrong service name breaks it even with the right password.
 - Interface lists made the existing firewall and NAT cover the new PPPoE link without new rules.
 - A VPN needs a firewall rule to let its clients into the LAN.
+- Quick Set builds a working VPN in one click, but it opened only the UDP ports; ESP needed its own input rule.
+- Firewall counters show which rule a connection really used.
 - Route choice order: most specific prefix first, then lowest distance; equal routes share the load.
 - Test the endpoints (DHCP lease, link up) before blaming the routing.
 
@@ -363,6 +536,17 @@ The PPPoE client was set back to `ISP-PPPOE` before the final export.
 | **VPN** | A private, usually encrypted tunnel across another network. |
 | **L2TP / IPsec** | The tunnel protocol / the encryption that protects it. |
 | **Pre-shared key** | A secret both ends know, used by IPsec. |
+| **IKE / ESP / NAT-T** | IPsec key exchange (UDP 500) / encrypted data (protocol 50) / ESP wrapped in UDP 4500 to pass NAT. |
+| **Pool** | A range of addresses the router hands out, here to VPN clients. |
+| **Public / private address** | Reachable from the whole Internet / usable only inside a home or office network. |
+| **NAT / CGNAT** | Sharing one public address among many devices / the same done by the provider for many customers. |
+| **DNS / DDNS** | Turns names into addresses / a name that follows a changing public address. |
+| **IP Cloud** | MikroTik's DDNS service for its routers. |
+| **Quick Set** | A one-page setup screen in WinBox and WebFig. |
+| **Back to Home / WireGuard** | MikroTik's one-click phone VPN / the VPN protocol it uses. |
+| **hAP lite** | A small MikroTik home router with Wi-Fi (model RB941-2nD). |
+| **Input chain** | Firewall rules for traffic addressed to the router itself. |
+| **Caller ID** | The address a VPN client connects from. |
 | **Route, gateway** | Directions to a network / the next router on the way. |
 | **Prefix `/24`, `/32`** | A network of 254 hosts / exactly one address. |
 | **Distance** | A route's priority; lower wins. |
@@ -380,15 +564,8 @@ The PPPoE client was set back to `ISP-PPPOE` before the final export.
 |---|---|
 | [LAB-11-HQ.rsc](LAB-11-HQ.rsc) | CHR-HQ-1 export with PPPoE client, L2TP server and disabled test routes |
 | [LAB-11-ISP.rsc](LAB-11-ISP.rsc) | CHR-ISP-1 export with PPPoE server and the route to the BRANCH LAN |
-| `*.png` | Configuration and test screenshots (passwords and secrets hidden) |
-
-## 🛣️ Part C (planned) — IP Cloud and Back to Home (Module 8, hAP lite with Internet)
-
-These features need a real Internet connection, so they run on the hAP lite at home.
-
-1. **IP → Cloud**: enable **DDNS**. The router gets a name like `<serial>.sn.mynetname.net` that follows its public address.
-2. **Quick Set → VPN**: tick **VPN Access** and set a password. Quick Set creates the L2TP server, the PPP secret `vpn` and the IPsec settings shown in Part B.
-3. **Back to Home** (WinBox **WireGuard → BTH** or the MikroTik app): check whether the hAP lite supports it. If it does, connect a phone and record the result; if not, write down the message RouterOS shows.
+| [LAB-11-C.rsc](LAB-11-C.rsc) | hAP lite export with IP Cloud, the Quick Set VPN and the ESP rule |
+| `*.png` | Configuration and test screenshots (passwords, secrets, the DDNS name and the public address hidden) |
 
 ## ⬅️ Back to index
 

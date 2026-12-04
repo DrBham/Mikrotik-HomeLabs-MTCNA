@@ -40,7 +40,7 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 | 08 | [RouterOS Management and Backup](LAB-08%20RouterOS%20Management%20and%20Backup/) | Users and groups, NTP, scheduled backup, restore | ✅ Done | recorded |
 | 09 | [QoS and Bandwidth Management](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Simple queues, burst, PCQ, destinations, limit-at | ✅ Done | recorded |
 | 10 | [Advanced Firewall and Port Forwarding](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | Interface and address lists, logging, src-nat, dst-nat, redirect, FastTrack | ✅ Done | recorded |
-| 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP/IPsec VPN, distance, longest prefix, ECMP (IP Cloud and Back to Home planned) | ✅ Done (part C planned) | recorded |
+| 11 | [PPPoE, VPN and Routing Choices](LAB-11%20PPPoE%20and%20Tunnels/) | PPPoE, L2TP/IPsec VPN, distance, longest prefix, ECMP, IP Cloud and Quick Set VPN on the hAP lite | ✅ Done | recorded |
 | 12 | [Network Tools and Troubleshooting](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Netwatch, Torch, sniffer, SNMP, logging, break-fix scenarios | ✅ Done | recorded |
 | 13 | [Wireless with hAP lite](LAB-13%20Wireless%20with%20hAP%20lite/) | Access point and station modes, Wi-Fi security, access list, client isolation | ✅ Done | recorded |
 | 14 | [Device Management with hAP lite](LAB-14%20Device%20Management%20with%20hAP%20lite/) | Default config, Quick Set, upgrades, device-mode, Netinstall | ✅ Done | recorded |
@@ -70,7 +70,8 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
 | | Destinations, limit-at, PCQ queue size | ✅ LAB-09 |
 | 8. Tunnels | PPP settings, profile, secrets, active connections, PPPoE client and service name, L2TP VPN | ✅ LAB-11 |
-| | IP Cloud, Back to Home, Quick Set VPN | 🔜 LAB-11 part C (hAP lite) |
+| | IP Cloud, Quick Set VPN | ✅ LAB-11 part C (hAP lite) |
+| | Back to Home | ⚪ not offered on the hAP lite (checked in LAB-11 part C) |
 | 9. Tools | Resources, clock, NTP, bandwidth test, MAC-server | ✅ LAB-06, LAB-08, LAB-09 |
 | | Netwatch, ping and MAC ping, traceroute, Profiler, IP Scan, traffic monitor, Torch, graphs, SNMP and MIB, packet sniffer, logging, history, supout.rif | ✅ LAB-12 |
 | | Health | ⚪ hAP lite has no sensors; Resources recorded in LAB-14 |
