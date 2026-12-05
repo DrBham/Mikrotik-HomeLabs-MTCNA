@@ -280,7 +280,7 @@ All results are `recorded`: screenshots and exports from the lab run on 2026-11-
 | PC1 / PC3 DHCP on `bridge-lan` | `192.168.10.100` / `192.168.10.99` |
 | PC3 → gateway and PC3 → PC1 | 5/5 and 5/5 |
 | MAC learning | PC1 on `ether2`, PC3 on `ether4` |
-| ARP after `reply-only` | Only DHCP clients listed (`DCH`) |
+| ARP after `reply-only` | On `bridge-lan` only the DHCP clients (`DCH`); entries on `ether1` and `ether3` are unaffected |
 | PC3 with manual address | 5/5 timeouts |
 | PC3 after static ARP | 5/5 replies |
 

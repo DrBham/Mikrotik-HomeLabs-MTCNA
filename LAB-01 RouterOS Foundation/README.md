@@ -182,12 +182,12 @@ sent=3 received=3 packet-loss=0%
 
 ## 📊 Results
 
-All results are `recorded`: screenshots and exports from the lab run on 2026-08-21.
+All results are `recorded`: screenshots, exports and lab notes from the lab run on 2026-08-21. Rows marked *lab notes* were written down during the run; they have no screenshot.
 
 | Test | Result |
 |---|---|
 | PC1 → router `192.168.10.1` | Every captured ping answered, `ttl=64` |
-| Router → PC1 `192.168.10.10` | 3/3 replies, 0% loss |
+| Router → PC1 `192.168.10.10` | 3/3 replies, 0% loss (*lab notes*) |
 | Connected route | `192.168.10.0/24` via `ether2`, flag `DAc` |
 
 ## 🛠️ Troubleshooting

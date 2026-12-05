@@ -30,7 +30,7 @@ An Internet provider sells plans: 10 Mbps for one customer, 50 Mbps for another.
 | 4 | Allowed short bursts above the limit | A short jump at the start, then back to about 256k |
 | 5 | Shared 512k between HQ and BRANCH with PCQ | Each customer about 100–128 kbps |
 | 6 | Limited BRANCH only towards one destination | 206 / 220 kbps to the ISP; full speed once the queue no longer matched |
-| 7 | Guaranteed each customer a minimum share | BRANCH about 128k and HQ about 384k when both are busy |
+| 7 | Guaranteed each customer a minimum share | Both busy: BRANCH 127 / 113 kbps (128k guaranteed), HQ 347 / 366 kbps (384k guaranteed) |
 | 8 | Checked how much traffic a PCQ queue may hold | 50 KiB per customer |
 | 9 | Turned the test server off and saved the configuration | ISP export and backup |
 
@@ -124,7 +124,7 @@ A free CHR licence limits each interface to about **1 Mbps**. That is why the ba
 4. Replace it with the PCQ queue `CUSTOMERS` (step 5) and test from HQ and BRANCH together.
    ✅ Each stays near 128 kbps.
 5. Build the parent queue with two children (step 8) and test from both at once.
-   ✅ BRANCH near 128 kbps, HQ near 384 kbps.
+   ✅ BRANCH near its 128k guarantee, HQ about 350 kbps (guarantee 384k).
 
 **Reset:** remove the test queues and turn the BTest Server off.
 
@@ -265,11 +265,11 @@ BRANCH alone borrows HQ's unused share: **440.2 / 451.4 kbps**, near the 512k ce
 
 ![BRANCH alone, about 440 / 451 kbps](<BRANCH - Bandwidth Test Limit-At Alone.png>)
 
-With both testing at once, each falls back to its guarantee (10-second averages):
+With both testing at once, each falls back towards its guarantee (10-second averages). HQ measured a little under its 384k:
 
 | BRANCH: 126.8 / 112.6 kbps | HQ: 346.8 / 366.4 kbps |
 |---|---|
-| ![BRANCH while HQ also tests, about 128k](<BRANCH - Bandwidth Test Limit-At Shared.png>) | ![HQ while BRANCH also tests, about 384k](<HQ - Bandwidth Test Limit-At Shared.png>) |
+| ![BRANCH while HQ also tests, about 127 / 113 kbps](<BRANCH - Bandwidth Test Limit-At Shared.png>) | ![HQ while BRANCH also tests, about 347 / 366 kbps](<HQ - Bandwidth Test Limit-At Shared.png>) |
 
 ### 9. PCQ queue size (ISP)
 

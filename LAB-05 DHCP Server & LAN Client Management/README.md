@@ -129,15 +129,15 @@ The WAN side is unchanged: HQ still gets its default route from the ISP.
 
 ## 📊 Results
 
-All results are `recorded`: screenshots and exports from the lab run on 2026-08-28.
+All results are `recorded`: screenshots, exports and lab notes from the lab run on 2026-08-28. Rows marked *lab notes* were written down during the run; they have no screenshot.
 
 | Test | Result |
 |---|---|
 | PC1 `show ip` | `192.168.10.100/24`, gateway and DNS `192.168.10.1`, DHCP server `192.168.10.1` |
 | HQ lease table | `192.168.10.100`, MAC `00:50:79:66:68:00`, host name `PC11` (as sent by VPCS), server `DHCP-LAN`, `bound` |
 | PC1 → LAN gateway `192.168.10.1` | 5/5 replies |
-| PC1 → ISP `192.168.100.1` | 5/5 replies; NAT counter rose |
-| PC1 → `8.8.8.8` | No reply (expected: the ISP has no upstream) |
+| PC1 → ISP `192.168.100.1` | 5/5 replies; NAT counter rose (*lab notes*) |
+| PC1 → `8.8.8.8` | No reply (expected: the ISP has no upstream; *lab notes*) |
 
 ```text
 PC1> ip dhcp

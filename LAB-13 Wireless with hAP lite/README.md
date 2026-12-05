@@ -452,6 +452,7 @@ If WinBox access is lost: wait 30 seconds and press **Refresh**; then try `ether
 ## ⚠️ Limitations
 
 - 2.4 GHz only; no 5 GHz tests.
+- The router's clock was not set, so screenshots show 2026-01-07; the lab ran on 2026-12-03.
 - One MikroTik radio: no WDS, `station-bridge`, or point-to-point link between two MikroTik devices.
 - No CAPsMAN (needs a controller and more access points).
 - CCQ was not added to the registration table and is not recorded.

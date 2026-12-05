@@ -170,7 +170,7 @@ On CHR-HQ-1:
 
 ## 📊 Results
 
-All results are `recorded`: screenshots and exports from the lab run on 2026-08-21.
+All results are `recorded`: screenshots, exports and lab notes from the lab run on 2026-08-21. Rows marked *lab notes* were written down during the run; they have no screenshot. Screenshots show the router's identity at the time, `MTCNA-SOHO-R1`; it is the GNS3 node `CHR-HQ-1`, renamed `HQ` from LAB-04 on.
 
 | Test | Result |
 |---|---|
@@ -178,7 +178,7 @@ All results are `recorded`: screenshots and exports from the lab run on 2026-08-
 | HQ → ISP gateway `192.168.100.1` | 6/6 replies, 0% loss |
 | HQ → simulated external host `8.8.8.1` | 4/4 replies |
 | HQ resolves test record `lab02.test` → `8.8.8.1` | Resolved, 7/7 replies |
-| HQ resolves `google.com` | `resolve failed` (expected: no real upstream) |
+| HQ resolves `google.com` | `resolve failed` (expected: no real upstream; *lab notes*) |
 | PC1 → LAN gateway `192.168.10.1` | Replies received |
 
 `8.8.8.1` and `lab02.test` existed only on the simulated ISP during testing; they are not in the final exports.

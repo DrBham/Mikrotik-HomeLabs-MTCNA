@@ -143,16 +143,16 @@ print
 
 ## 📊 Results
 
-All results are `recorded`: screenshots and exports from the lab run on 2026-08-23.
+All results are `recorded`: screenshots, exports and lab notes from the lab run on 2026-08-23. Rows marked *lab notes* were written down during the run; they have no screenshot.
 
 | Test | Result |
 |---|---|
 | PC1 → LAN gateway `192.168.10.1` | Replies received |
 | PC1 → ISP `192.168.100.1` | 5/5 replies |
-| Management host `192.168.56.106` → HQ `192.168.56.108` | WinBox session works |
+| Management host `192.168.56.106` → HQ `192.168.56.108` | WinBox session works (*lab notes*; the same host appears in the LAB-03 connection list) |
 | HQ → ISP `192.168.100.1` | Replies received |
 | Filter counters | Accept and drop rules both counted packets (forward drop 7, input drop 35) |
-| NAT counter | Rose from 40 to 45 packets during the tests |
+| NAT counter | 45 packets after the tests (screenshot); 40 before (*lab notes*) |
 
 ```routeros
 /ip firewall filter print stats

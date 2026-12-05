@@ -130,15 +130,15 @@ The default route from the LAB-02 DHCP client still decides where packets go. NA
 
 ## 📊 Results
 
-All results are `recorded`: screenshots and exports from the lab run on 2026-08-22.
+All results are `recorded`: screenshots, exports and lab notes from the lab run on 2026-08-22. Rows marked *lab notes* were written down during the run; they have no screenshot. Screenshots show the router's identity at the time, `MTCNA-SOHO-R1`; it is the GNS3 node `CHR-HQ-1`, renamed `HQ` from LAB-04 on.
 
 | Test | Result |
 |---|---|
 | PC1 → LAN gateway `192.168.10.1` | Replies received |
 | PC1 → ISP `192.168.100.1` | 4/4 replies, `ttl=63` (one router on the path) |
-| NAT counter while PC1 pings | Rose from 5 to 10 packets |
+| NAT counter while PC1 pings | Rose from 5 to 10 packets (*lab notes*) |
 | Connection tracking | ICMP flows `192.168.10.10 → 192.168.100.1` with the `s` (SRCNAT) flag |
-| PC1 → `8.8.8.1` | `Destination network unreachable` (expected: the LAB-02 test route was removed) |
+| PC1 → `8.8.8.1` | `Destination network unreachable` (expected: the LAB-02 test route was removed; *lab notes*) |
 
 ```text
 PC1> ping 192.168.10.1
