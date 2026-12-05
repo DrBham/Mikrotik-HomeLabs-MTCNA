@@ -14,7 +14,7 @@
 
 ## 📝 Plain summary
 
-A company network needs routers that hand out addresses, reach the Internet, keep intruders out, connect offices, and share bandwidth fairly. These labs build such a network on one laptop with virtual MikroTik routers, one topic at a time. Each lab explains the idea in plain words, shows every setting with a screenshot, and proves the result with a test.
+A company network needs routers that hand out addresses, reach the Internet, keep intruders out, connect offices, and share bandwidth fairly. These labs build such a network one topic at a time. Most labs run on one laptop with virtual MikroTik routers; the wireless and device-management labs (LAB-13, LAB-14) and parts of LAB-11 and LAB-12 use a real MikroTik hAP lite router. Each lab explains the idea in plain words, shows every setting with a screenshot, and proves the result with a test.
 
 ## ✨ Highlights
 
@@ -22,7 +22,10 @@ A company network needs routers that hand out addresses, reach the Internet, kee
 - Office PCs get their address and DNS automatically and resolve test names through the routers (LAB-05, LAB-06).
 - A stateful firewall on both routers lets needed traffic in and drops everything else (LAB-04, LAB-06).
 - A wiped router was brought back in full from a backup, users included (LAB-08).
-- The provider router shares 512 kbps fairly between two customers with PCQ (LAB-09).
+- The provider router gives each of two customers at most 128 kbps, within a 512 kbps total, with PCQ: measured 104 and 119 kbps (LAB-09).
+- A laptop outside the office reached the router only through an encrypted L2TP/IPsec VPN tunnel: 4 timeouts before, 4/4 replies over the VPN (LAB-11, hAP lite).
+- Six faults were broken on purpose one at a time, then found with RouterOS tools and repaired (LAB-12).
+- Wi-Fi on the hAP lite was measured from −39 dBm next to the router to −81 dBm two rooms away; client isolation blocked phone-to-phone traffic while both phones still reached the router (LAB-13).
 
 ## 📑 Lab index
 
@@ -128,7 +131,12 @@ All results are `recorded` from the lab runs; each lab page shows the screenshot
 | PC1 DHCP lease | `192.168.10.100/24`, gateway and DNS `192.168.10.1` | LAB-05 |
 | PC3 with a self-chosen address | Blocked by ARP `reply-only` until a static entry was added | LAB-07 |
 | HQ rebuilt from `auto-backup.backup` after a reset | Addresses, 12 firewall rules and users back | LAB-08 |
-| Two customers under PCQ (128 kbps each) | BRANCH 104 kbps, HQ 119 kbps | LAB-09 |
+| Two customers under PCQ (128 kbps each, 512 kbps total) | BRANCH 104 / 103 kbps up / down, HQ 119 kbps down | LAB-09 |
+| PC1 put in the `BLOCKED` address list | ISP 5/5 timeouts, own gateway 5/5 replies | LAB-10 |
+| Laptop on the WAN side → hAP lite `192.168.88.1` | 4 timeouts before the VPN; 4/4 replies over L2TP/IPsec, average 7 ms | LAB-11 |
+| Six faults injected on HQ, one at a time | 6 of 6 diagnosed and undone | LAB-12 |
+| Wi-Fi signal: next to the router → two rooms away | −39 dBm, Rx 65 Mbps → −81 dBm, Rx 6.5 Mbps | LAB-13 |
+| hAP lite RouterOS upgrade, then Netinstall | 7.20.7 → 7.25.2; Netinstall status Done | LAB-14 |
 
 ## 🧰 Lab environment
 
@@ -139,7 +147,8 @@ All results are `recorded` from the lab runs; each lab page shows the screenshot
 | **Oracle VirtualBox** | Runs the CHR virtual machines and the host-only management network |
 | **WinBox 4** | Graphical RouterOS administration |
 | **VPCS** | Simulated client PCs for DHCP and ping tests |
-| **MikroTik hAP lite (RB941-2nD)** | Real hardware for the wireless lab (LAB-13) and the device-management lab (LAB-14) |
+| **MikroTik hAP lite (RB941-2nD)** | Real router, RouterOS 7.20.7 upgraded to 7.25.2 in LAB-14: wireless (LAB-13), device management (LAB-14), IP Cloud and Quick Set VPN (LAB-11 part C), e-mail alerts (LAB-12) |
+| **Windows laptop and two phones** | Windows L2TP/IPsec VPN client (LAB-11), Wi-Fi clients for the wireless tests (LAB-13) |
 
 ## 🗂️ Repository structure
 
@@ -155,10 +164,12 @@ Start with LAB-01 to follow the labs in order, or open LAB-06 for the complete t
 
 ## ⚠️ Limitations
 
-- **Simulated ISP:** the ISP router has no real upstream, so Internet tests reach the simulated ISP only.
+- **Simulated ISP:** in the GNS3 labs the ISP router has no real upstream, so Internet tests reach the simulated ISP only. The hAP lite labs use a real home Internet link.
 - **CHR free licence:** about 1 Mbps per interface, which caps the bandwidth tests in LAB-09.
 - **Published files:** configurations are shared as `.rsc` exports. Binary `.backup` files and credentials are not included; after importing an export into your own CHR, log in as `admin` and set your own password.
-- This is a simulation-based home lab, not a production deployment.
+- **One physical router:** with a single hAP lite, topics that need a second RouterOS device (MAC-Telnet and RoMON across routers, Speed Test, station bridge) are covered as theory only; see the coverage table.
+- **Hidden details:** e-mail addresses, the DDNS name, public IP addresses and serial numbers are hidden in screenshots or replaced with placeholders in exports.
+- This is a home lab, mostly simulated with one real router, not a production deployment.
 
 ## 📖 Glossary
 
