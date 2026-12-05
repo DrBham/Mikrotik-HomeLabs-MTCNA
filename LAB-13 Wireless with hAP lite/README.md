@@ -287,21 +287,29 @@ The router runs `routeros` and `wireless` 7.20.7. `wlan1` uses band `2GHz-B/G/N`
 
 ![Packages routeros and wireless 7.20.7](<hAP lite - Packages.png>)
 
-### 6b. TX power and chains (planned, read only)
+### 6b. TX power and chains (read only)
 
-> Planned guide, `traced`; not run yet. It only reads settings.
+> Recorded on 2026-12-05 on RouterOS 7.25.2 (the router was upgraded after the earlier steps). Nothing was changed.
 
-Country is already recorded: the step 2 screenshot of wlan1 shows **Frequency Mode** `regulatory-domain` and **Country** `indonesia`.
+Country is recorded in step 2: **Frequency Mode** `regulatory-domain`, **Country** `indonesia`.
 
 ![wlan1 Wireless tab with country indonesia](<hAP lite - Wireless AP.png>)
 
-Still to record: WinBox **Wireless → wlan1**, switch on **Advanced Mode** (the **Tx Power** tab is hidden without it), then tabs **Tx Power** (Tx Power Mode, Tx Power) and **HT** (HT Tx Chains, HT Rx Chains). Screenshot each tab.
+WinBox: **Wireless → wlan1**, switch on **Advanced Mode** (the **Tx Power** tab is hidden without it), then open tabs **Tx Power** and **HT**.
 
 ```routeros
 /interface wireless print detail where name=wlan1
 ```
 
-Record `tx-power-mode`, `tx-power`, the tx and rx chains, `country` and `frequency-mode`, then compare them with the signal readings in step 3.
+| Setting | Value seen | Meaning |
+|---|---|---|
+| Tx Power Mode | `default` | Power comes from the radio's built-in table, so there is no manual `tx-power` value to set. |
+| HT Tx Chains | `chain0`, `chain1` | Both antennas transmit: two streams (MIMO) are possible. |
+| HT Rx Chains | `chain0`, `chain1` | Both antennas receive. |
+
+| Tx Power tab | HT tab |
+|---|---|
+| ![Tx Power Mode default](<hAP lite - Tx Power Mode.png>) | ![HT Tx and Rx chains chain0 and chain1](<hAP lite - HT Chains.png>) |
 
 ### 7. Client isolation
 

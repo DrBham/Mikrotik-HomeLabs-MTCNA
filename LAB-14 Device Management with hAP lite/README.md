@@ -253,16 +253,22 @@ The login banner itself says "Press F1 for help".
 
 ![Terminal banner, RouterOS 7.20.7](<hAP lite - CLI Banner.png>)
 
-### 4b. Command history (planned)
+### 4b. Command history
 
-> Planned guide, `traced`; not run yet. It changes nothing.
+> Recorded on 2026-12-05 on RouterOS 7.25.2. Nothing is changed.
 
-WinBox: **New Terminal**. Run two commands, then press **↑** twice to bring them back, and **Ctrl+R** to search for `ident`. Screenshot each.
+WinBox: **New Terminal**. Run two commands, then press **↑** twice: the first command comes back on the prompt, ready to run again without retyping.
 
 ```routeros
 /system identity print
 /ip address print
 ```
+
+![Up arrow brings back system identity print](<hAP lite - CLI History Up Arrow.png>)
+
+Then press **Ctrl+R** and type `ident`. The prompt changes to `[]>`, which marks history search mode, and the matching command `system identity print` appears. **Ctrl+C** leaves search mode without running it.
+
+![Ctrl+R search finds system identity print](<hAP lite - CLI History Search.png>)
 
 ### 5. Identity, users and IPv6 defaults
 

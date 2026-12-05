@@ -49,14 +49,14 @@ Every lab page stands on its own: plain summary, topology, theory, rebuild steps
 
 ## 📋 MTCNA outline coverage
 
-Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ Done · 🔜 Planned guide · ⚪ Not possible in this lab setup.
+Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs. ✅ Done · ⚪ Not possible in this lab setup.
 
 | Module | Topics | Labs |
 |---|---|---|
 | 1. Introduction | WinBox, identity, IP services, logins, packages, backup vs export, restore, reset, Safe Mode, CHR licence | ✅ LAB-01, LAB-06, LAB-08 |
 | | Default configuration, Quick Set, WebFig, MAC-WinBox, mobile app, SSH, RoMON, CLI principles, IPv6 defaults, RouterOS and RouterBOOT upgrade, device-mode, licence levels, editing an export, Netinstall | ✅ LAB-14 |
 | | About MikroTik, SwOS, product groups, sources of information (theory) | ✅ LAB-01 |
-| | Command history (theory) | ✅ LAB-14; hands-on check 🔜 LAB-14 step 4b |
+| | Command history (theory) | ✅ LAB-14 step 4b (↑ recall, Ctrl+R search) |
 | | MAC-Telnet, RoMON across routers | ⚪ needs a second RouterOS device; RoMON is also blocked by device-mode `home` (LAB-14) |
 | | Flashfig | ⚪ needs several new devices (theory in LAB-14) |
 | | Console cable | ⚪ hAP lite has no console port (theory in LAB-14) |
@@ -67,7 +67,7 @@ Mapping of the MTCNA course outline (last edited 29 September 2026) to the labs.
 | 4. Routing | Static and default routes, route flags | ✅ LAB-02, LAB-06 |
 | | Administrative distance, longest prefix match, ECMP | ✅ LAB-11 |
 | | Routing single process (theory) | ✅ LAB-06 |
-| 5. Wireless | 802.11 concepts, frequencies, data rates, chains, TX power, RX sensitivity, country rules, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | ✅ LAB-13; TX power and chains check 🔜 LAB-13 step 6b |
+| 5. Wireless | 802.11 concepts, frequencies, data rates, chains, TX power, RX sensitivity, country rules, packages, AP and station, security, access list, client isolation, WPA2/WPA3, management frames, WPS, scan, registration table | ✅ LAB-13 (TX power and chains: step 6b) |
 | 6. Firewall | Connection tracking, filter, input and forward, masquerade | ✅ LAB-03, LAB-04 |
 | | Interface lists, address lists, src-nat, dst-nat, redirect, FastTrack, Fast Path, logging | ✅ LAB-10 |
 | 7. QoS | Simple queue, target, max-limit, burst, queue types, PCQ rate | ✅ LAB-09 |
