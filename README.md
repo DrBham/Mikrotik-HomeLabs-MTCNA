@@ -162,6 +162,8 @@ LAB-04 Firewall Fundamental/
 
 Start with LAB-01 to follow the labs in order, or open LAB-06 for the complete two-site setup.
 
+**GNS3 project:** `GNS3/Home Labs/Home Labs.gns3` holds the final topology (CHR-ISP-1, CHR-HQ-1, CHR-BRANCH-1, a switch and PC1 to PC3). It holds no router images: the routers are VirtualBox VMs named `CHR-ISP`, `CHR-HQ` and `CHR-BRANCH`, so create VMs with those names from the free CHR image before opening it, then import each lab's `.rsc` export.
+
 ## ⚠️ Limitations
 
 - **Simulated ISP:** in the GNS3 labs the ISP router has no real upstream, so Internet tests reach the simulated ISP only. The hAP lite labs use a real home Internet link.
