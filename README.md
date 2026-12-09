@@ -93,50 +93,51 @@ Extras beyond the outline: scripts and scheduler (LAB-08) and break-fix troubles
 **LAB-01 to LAB-05:** one HQ router with a LAN and a WAN uplink to a simulated ISP. Across these labs HQ gains a static LAN, a DHCP client on the WAN, source NAT, a stateful firewall and a DHCP server.
 
 ```text
-Laptop / WinBox (host-only management)
-            |
-         CHR-HQ-1
-         /      \
-   LAN ether2   WAN ether3 (DHCP client)
-       |               |
-      PC1         CHR-ISP-1
- 192.168.10.0/24  192.168.100.0/24
+ CHR-ISP-1    ether2  192.168.100.1/24
+                  |
+ CHR-HQ-1     ether3  DHCP client, 192.168.100.254/24
+              ether1  management: laptop with WinBox, 192.168.56.0/24
+              ether2  192.168.10.1/24
+                  |
+ PC1          e0      192.168.10.10 static; 192.168.10.100 by DHCP from LAB-05
 ```
 
-**LAB-06 onward:** a BRANCH router joins the transit network and both LANs are linked by static routes. LAB-07 turns HQ `ether2` and `ether4` into one bridged LAN with PC3.
+**LAB-06 onward:** a BRANCH router joins the transit network and both LANs are linked by static routes. PC1 is on HQ `ether2` and PC3 on HQ `ether4`; LAB-07 joins both ports in `bridge-lan`, so they share one LAN. The picture at the top of this page shows the same topology in GNS3.
 
 ```text
-                  CHR-ISP-1
-                 192.168.100.1
-                       |
-                     Switch
-                    /      \
-             CHR-HQ-1      CHR-BRANCH-1
-             WAN .254      WAN .253
-               |              |
-            HQ LAN         BRANCH LAN
-        192.168.10.0/24  192.168.20.0/24
-            |     |           |
-           PC1   PC3         PC2
+                    CHR-ISP-1
+             ether2 192.168.100.1/24
+                        |
+                     Switch1
+           +------------+------------+
+           |                         |
+ether3 192.168.100.253    ether3 192.168.100.254
+     CHR-BRANCH-1                CHR-HQ-1
+ether2 192.168.20.1/24      ether2      ether4
+           |                   |           |
+          PC2                 PC1         PC3
+
+                           LAB-07: ether2 + ether4 = bridge-lan,
+                           192.168.10.1/24
 ```
 
 ## 📊 Key results
 
-All results are `recorded` from the lab runs; each lab page shows the screenshots.
+All results are `recorded` from the lab runs. Click a lab number to open its page with the screenshots.
 
-| Test | Result | Lab |
-|---|---|---|
-| PC1 → PC2 and PC2 → PC1 across sites | 10/10 replies each way | LAB-06 |
-| PC1 and PC2 resolve `isp.lab` through their routers | Resolved to `192.168.100.1` | LAB-06 |
-| PC1 DHCP lease | `192.168.10.100/24`, gateway and DNS `192.168.10.1` | LAB-05 |
-| PC3 with a self-chosen address | Blocked by ARP `reply-only` until a static entry was added | LAB-07 |
-| HQ rebuilt from `auto-backup.backup` after a reset | Addresses, 12 firewall rules and users back | LAB-08 |
-| Two customers under PCQ (128 kbps each, 512 kbps total) | BRANCH 104 / 103 kbps up / down, HQ 119 kbps down | LAB-09 |
-| PC1 put in the `BLOCKED` address list | ISP 5/5 timeouts, own gateway 5/5 replies | LAB-10 |
-| Laptop on the WAN side → hAP lite `192.168.88.1` | 4 timeouts before the VPN; 4/4 replies over L2TP/IPsec, average 7 ms | LAB-11 |
-| Six faults injected on HQ, one at a time | 6 of 6 diagnosed and undone | LAB-12 |
-| Wi-Fi signal: next to the router → two rooms away | −39 dBm, Rx 65 Mbps → −81 dBm, Rx 6.5 Mbps | LAB-13 |
-| hAP lite RouterOS upgrade, then Netinstall | 7.20.7 → 7.25.2; Netinstall status Done | LAB-14 |
+| Lab | Test | Result |
+|:---:|---|---|
+| [05](LAB-05%20DHCP%20Server%20%26%20LAN%20Client%20Management/) | PC1 DHCP lease | `192.168.10.100/24`, gateway and DNS `192.168.10.1` |
+| [06](LAB-06%20Routing%20Fundamental/) | PC1 → PC2 and PC2 → PC1 across sites | 10/10 replies each way |
+| [06](LAB-06%20Routing%20Fundamental/) | PC1 and PC2 resolve `isp.lab` through their routers | Resolved to `192.168.100.1` |
+| [07](LAB-07%20Bridging%20and%20ARP/) | PC3 with a self-chosen address | Blocked by ARP `reply-only` until a static entry was added |
+| [08](LAB-08%20RouterOS%20Management%20and%20Backup/) | HQ rebuilt from `auto-backup.backup` after a reset | Addresses, 12 firewall rules and users back |
+| [09](LAB-09%20QoS%20and%20Bandwidth%20Management/) | Two customers under PCQ (128 kbps each, 512 kbps total) | BRANCH 104 / 103 kbps up / down, HQ 119 kbps down |
+| [10](LAB-10%20Advanced%20Firewall%20and%20Port%20Forwarding/) | PC1 put in the `BLOCKED` address list | ISP 5/5 timeouts, own gateway 5/5 replies |
+| [11](LAB-11%20PPPoE%20and%20Tunnels/) | Laptop on the WAN side → hAP lite `192.168.88.1` | 4 timeouts before the VPN; 4/4 replies over L2TP/IPsec, average 7 ms |
+| [12](LAB-12%20Network%20Tools%20and%20Troubleshooting/) | Six faults injected on HQ, one at a time | 6 of 6 diagnosed and undone |
+| [13](LAB-13%20Wireless%20with%20hAP%20lite/) | Wi-Fi signal: next to the router → two rooms away | −39 dBm, Rx 65 Mbps → −81 dBm, Rx 6.5 Mbps |
+| [14](LAB-14%20Device%20Management%20with%20hAP%20lite/) | hAP lite RouterOS upgrade, then Netinstall | 7.20.7 → 7.25.2; Netinstall status Done |
 
 ## 🧰 Lab environment
 
